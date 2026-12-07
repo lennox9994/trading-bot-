@@ -61,7 +61,7 @@ def simulate(df, mode, lev=3.0, short=True, target_r=10.0):
         if mode == "fixed10":
             exposure = 0.10 * lev                           # QQQ exposure as share of equity
         else:
-            exposure = min(0.01 / risk, 4.0)
+            exposure = min(float(mode[4:]) / 100 / risk, 4.0)   # "risk1" -> 1%, "risk2" -> 2%
         pnl = eq * (exposure * move - exposure * 2 * COST)
         eq += pnl
         rows.append((pd.Timestamp(day), side, move, pnl, eq))
@@ -89,8 +89,8 @@ def report(name, t):
 if __name__ == "__main__":
     df = load()
     print(f"bars: {len(df)}  from {df.index[0]} to {df.index[-1]}")
-    for cost in (0.0, 0.0001, 0.0005):
+    for cost in (0.0, 0.00005, 0.0001, 0.0002):
         COST = cost
-        print(f"\n################ cost per side: {cost:.2%} of QQQ-equivalent exposure")
-        report("ORB, 10% of account per trade in TQQQ/SQQQ", simulate(df, "fixed10"))
+        print(f"\n################ cost per side: {cost:.3%} of QQQ-equivalent exposure")
         report("ORB as in the paper: risk 1% per trade, up to 4x", simulate(df, "risk1"))
+        report("ORB live rules: risk 2% per trade, up to 4x", simulate(df, "risk2"))
