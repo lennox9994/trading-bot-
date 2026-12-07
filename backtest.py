@@ -69,7 +69,7 @@ if __name__ == "__main__":
     curves["SPY buy & hold"] = spy / spy.iloc[0] * START_CAPITAL
     for n, s in curves.items():
         stats(s.dropna(), n)
-    combo = curves["steady"] + curves["aggressive"]
+    combo = curves["medium"] + curves["aggressive"]
     yrs = (combo.index[-1] - combo.index[0]).days / 365.25
     cm = combo.resample("ME").last().pct_change().dropna()
     print(f"\n=== BOTH SLEEVES TOGETHER ($50k) ===")

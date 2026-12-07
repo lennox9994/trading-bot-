@@ -6,8 +6,11 @@ two strategies, so you can compare them:
 
 | Sleeve | Money | What it trades | Rules |
 |---|---|---|---|
-| **steady** | $25,000 | 10 ordinary ETFs: US/intl stocks, bonds, gold, commodities, real estate | Each Monday, holds the 3 strongest assets that are in an uptrend. Weak markets → T-bills (BIL). |
-| **aggressive** | $25,000 | TQQQ and UPRO (3× leveraged Nasdaq / S&P 500) | Holds them only while the index is above its 200-day average *and* calm, and holds less when they swing hard (volatility targeting, 40%/yr). Otherwise → T-bills (SGOV). Checked daily. |
+| **medium** | $25,000 | QLD and SSO (2× leveraged Nasdaq-100 / S&P 500) | Holds them only while the index is above its 200-day average *and* calm; holds less when they swing hard (volatility target 30%/yr). Otherwise → T-bills (BIL). Checked daily. |
+| **aggressive** | $25,000 | TQQQ and UPRO (3× leveraged Nasdaq-100 / S&P 500) | Same rules, volatility target 40%/yr. Otherwise → T-bills (SGOV). Checked daily. |
+
+Both sleeves follow the same trend, so they tend to be in or out of the market
+at the same time. They differ in how much leverage they use.
 
 ## Honest expectations
 
@@ -16,10 +19,18 @@ Backtest on real daily prices, Jan 2011 – Dec 2026, with trading costs
 
 | | Yearly return | Worst drop | Avg. per month | Months reaching +10% ($5k pace) |
 |---|---|---|---|---|
-| steady ($25k) | 7.2% | −15% | ≈ $150 | 0% |
+| medium ($25k) | 17.0% | −27% | ≈ $375 | 7% |
 | aggressive ($25k) | 22.6% | **−36%** | ≈ $520 | 21% |
-| both ($50k) | 18.2% | −32% | ≈ $830 | 12% |
+| both ($50k) | 20.2% | −33% | ≈ $920 | 15% |
 | just holding SPY | 13.5% | −34% | ≈ $285 | 2% |
+
+Bad years happen: e.g. 2022 medium −21%, aggressive −27%; 2026 so far −4% / −10%
+while SPY is +8% (the filters went to cash during the autumn drop).
+
+Strategies that were tested and *not* used (2011–2026, same costs): the
+original ETF momentum rotation (7.2%/yr), Keller's HAA (6.8%; its paper claims
+15.9%), Antonacci's GEM (7.5%), TQQQ with a 5%/3% buffer from Reddit (26.9% but
+−66% worst drop), plain TQQQ with a 200-day filter (27.4%, −57%).
 
 **$5,000/month on $50,000 = 10% per month (~214% per year). Neither strategy
 has ever averaged that, and nothing legitimate reliably does.** The aggressive
@@ -32,10 +43,10 @@ just fitted to the past. The volatility setting was chosen on 2011–2018 data
 only and then checked on 2019–2026.
 
 ## Safety features
-- **Kill line per sleeve:** if a sleeve falls 25% (steady) or 45% (aggressive)
+- **Kill line per sleeve:** if a sleeve falls 35% (medium) or 45% (aggressive)
   below its own peak, which is worse than anything in the backtest, the bot sells it
   to T-bills and keeps it there. Halfway there it warns you ("WATCH").
-  To switch it back on: repo variable `BOT_RESUME_STEADY` or
+  To switch it back on: repo variable `BOT_RESUME_MEDIUM` or
   `BOT_RESUME_AGGRESSIVE` = the date to restart from.
 - **Paper vs. backtest:** the report re-runs the exact same rules over the
   same days and shows the gap. A big gap means something is off.

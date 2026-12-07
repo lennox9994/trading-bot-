@@ -25,7 +25,7 @@ jobs:
       BOT_START_DATE: ${{ vars.BOT_START_DATE }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      BOT_RESUME_STEADY: ${{ vars.BOT_RESUME_STEADY }}
+      BOT_RESUME_MEDIUM: ${{ vars.BOT_RESUME_MEDIUM }}
       BOT_RESUME_AGGRESSIVE: ${{ vars.BOT_RESUME_AGGRESSIVE }}
     steps:
       - uses: actions/checkout@v4

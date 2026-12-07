@@ -57,3 +57,23 @@ Das Risiko der aggressiven Strategie (bis −58 %) ist aber durchgehend hoch.
 - **Installierte Skills** (`.claude/skills/`, MIT-Lizenz, geprüft, laufen nur lokal):
   `backtest-expert` (Prüfmethode für Strategien) und `volatility-target-sizer`
   (Positionsgröße nach Schwankung).
+
+## 7. Zweite Recherche (7.12.2026): bekannte Strategien nachgetestet
+Alle mit gleichen Regeln: 2011–2026, 0,1 % Kosten, Entscheidung am Schlusskurs, Handel am nächsten Tag.
+
+| Strategie | 2011–18 | 2019–26 | gesamt | schlimmster Verlust |
+|---|---|---|---|---|
+| alte Steady (Momentum Top 3) | 4,2 % | 10,2 % | 7,2 % | −15 % |
+| HAA (Keller & Keuning 2023; Studie: 15,9 %) | 5,4 % | 8,3 % | 6,8 % | −21 % |
+| GEM (Antonacci) | 6,7 % | 8,2 % | 7,5 % | −34 % |
+| QQQ oder Gold (AI-Pathways-Video) | 10,9 % | 18,5 % | 14,6 % | −32 % |
+| **2× Trend + Vol 30 % (neu: medium)** | 14,6 % | 19,4 % | **17,0 %** | **−27 %** |
+| 3× Trend + Vol 40 % (aggressive) | 20,1 % | 25,1 % | 22,6 % | −36 % |
+| TQQQ Puffer +5/−3 % (Reddit, TradingView) | 25,8 % | 28,0 % | 26,9 % | −66 % |
+| TQQQ nur 200-Tage-Linie | 20,0 % | 35,3 % | 27,4 % | −57 % |
+
+Erkenntnisse:
+- Strategien aus Studien liefern nachgetestet oft deutlich weniger (HAA: 15,9 % in der Studie, 6,8 % hier).
+- Mehr Rendite gab es nur mit mehr Hebel, also auch mit tieferen Einbrüchen.
+- Gewinne von Trading-Bots auf TikTok und Instagram sind nicht überprüfbar. Laut Untersuchungen
+  sind 70–93 % der Trading-Videos irreführend.
