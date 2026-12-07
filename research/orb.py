@@ -89,7 +89,8 @@ def report(name, t):
 if __name__ == "__main__":
     df = load()
     print(f"bars: {len(df)}  from {df.index[0]} to {df.index[-1]}")
-    report("ORB, 10% of account per trade in TQQQ/SQQQ", simulate(df, "fixed10"))
-    report("ORB, 10% per trade, long only", simulate(df, "fixed10", short=False))
-    report("ORB as in the paper: risk 1% per trade, up to 4x", simulate(df, "risk1"))
-    report("ORB as in the paper, long only", simulate(df, "risk1", short=False))
+    for cost in (0.0, 0.0001, 0.0005):
+        COST = cost
+        print(f"\n################ cost per side: {cost:.2%} of QQQ-equivalent exposure")
+        report("ORB, 10% of account per trade in TQQQ/SQQQ", simulate(df, "fixed10"))
+        report("ORB as in the paper: risk 1% per trade, up to 4x", simulate(df, "risk1"))
