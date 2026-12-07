@@ -1,0 +1,30 @@
+name: Research backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "research script to run"
+        default: "research/orb.py"
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      ALPACA_DATA_FEED: sip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Run
+        run: python "${{ inputs.script }}" | tee -a "$GITHUB_STEP_SUMMARY"
