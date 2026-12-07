@@ -1,17 +1,18 @@
-"""Backtest both sleeves on real historical data (Yahoo Finance adjusted closes).
+"""Backtest the swing bot (RSI(2), SPY/IWM/DIA, long + short) on Yahoo daily data,
+with exactly the rules in bot/strategies.py.
 
-Usage:  python backtest.py            (prints a report, writes backtest_results.csv)
-Assumptions: decisions at the close, executed at the NEXT day's close,
-0.10% cost per unit of turnover (commission-free broker, slippage only).
+Usage:  python backtest.py
+The day-trading bot needs 5-minute data: research/orb.py (runs in GitHub Actions).
+
+Assumption: the bot decides and trades at ~15:50 New York, so the backtest
+trades at that day's close. Costs per side are varied below.
 """
 import sys, time, requests, pandas as pd, numpy as np
 sys.path.insert(0, "bot")
-from strategies import SLEEVES
-from sim import simulate
+from strategies import (SWING_SYMBOLS, swing_indicators, swing_entry, swing_exit,
+                        swing_stop, size)
 
-START_CAPITAL = 25_000          # scaled x2 for the $50k total below
-MONTHLY_TARGET = 2_500          # each sleeve's half of the $5,000 goal
-COST = 0.001
+START = 25_000.0
 UA = {"User-Agent": "Mozilla/5.0"}
 
 
@@ -27,53 +28,52 @@ def yahoo(sym):
     raise RuntimeError(f"download failed for {sym}: {r.status_code}")
 
 
-def run(name, cfg, px, start):
-    p = px.copy()
-    if "SGOV" in p:                      # SGOV launched 2020: use BIL before that
-        first = p["SGOV"].first_valid_index()
-        p["SGOV"] = p["SGOV"].fillna(px["BIL"] * (p.at[first, "SGOV"] / px.at[first, "BIL"]))
-    return simulate(cfg, p, start, START_CAPITAL, COST).rename(name)
+def swing_backtest(px, cost=0.0002, start="2011-01-03", short=True):
+    ind = {s: swing_indicators(px[s]) for s in SWING_SYMBOLS}
+    eq, pos, curve, trades = START, {}, {}, []
+    idx = px.index[px.index >= start]
+    prev = None
+    for d in idx:
+        if prev is not None:                                   # mark to market
+            eq += sum(p["sh"] * (px.at[d, s] - px.at[prev, s]) for s, p in pos.items())
+        for s in list(pos):                                    # exits at today's close
+            p = pos[s]; row = ind[s].loc[d]
+            if swing_exit(row, p["side"], p["stop"], (d - p["d0"]).days):
+                eq -= abs(p["sh"]) * row.close * cost
+                trades.append(p["sh"] * (row.close - p["e"]))
+                del pos[s]
+        gross = sum(abs(p["sh"]) * px.at[d, s] for s, p in pos.items())
+        for s in SWING_SYMBOLS:                                # entries at today's close
+            if s in pos:
+                continue
+            row = ind[s].loc[d]
+            side = swing_entry(row)
+            if side == 0 or (side == -1 and not short):
+                continue
+            usd = size(eq, 3.0 * row.move, gross)
+            if usd < 100:
+                continue
+            eq -= usd * cost; gross += usd
+            pos[s] = {"sh": side * usd / row.close, "e": row.close, "side": side, "d0": d,
+                      "stop": swing_stop(row.close, side, row.move)}
+        curve[d] = eq
+        prev = d
+    return pd.Series(curve), trades
 
 
-def stats(s, label):
-    yrs = (s.index[-1] - s.index[0]).days / 365.25
-    cagr = (s.iloc[-1] / START_CAPITAL) ** (1 / yrs) - 1
-    dd = (s / s.cummax() - 1).min()
-    m = s.resample("ME").last()
-    m = pd.concat([pd.Series([START_CAPITAL], index=[m.index[0] - pd.offsets.MonthEnd()]), m])
-    mpct = m.pct_change().dropna()
-    dollars_on_start = mpct * START_CAPITAL          # $ per month if you always ran $25k
-    yearly = s.resample("YE").last().pct_change()
-    yearly.iloc[0] = s.resample("YE").last().iloc[0] / START_CAPITAL - 1
-    print(f"\n=== {label} ===")
-    print(f"Period            {s.index[0].date()} -> {s.index[-1].date()}  ({yrs:.1f} yrs)")
-    print(f"$25k became       ${s.iloc[-1]:,.0f}")
-    print(f"Yearly return     {cagr:6.1%}  (CAGR)")
-    print(f"Worst drop        {dd:6.1%}  (max drawdown)")
-    print(f"Avg month         {mpct.mean():6.2%}  = ${dollars_on_start.mean():,.0f} on $25k")
-    print(f"Losing months     {(mpct < 0).mean():6.1%}")
-    print(f"Months >= 10%     {(mpct >= 0.10).mean():6.1%}   (the $5k-on-$50k pace)")
-    print(f"Best / worst mo.  {mpct.max():6.1%} / {mpct.min():6.1%}")
-    print("By year:", "  ".join(f"{d.year}:{v:+.0%}" for d, v in yearly.items()))
-    return {"label": label, "cagr": cagr, "maxdd": dd, "avg_month": mpct.mean(),
-            "hit10": (mpct >= 0.10).mean(), "end": s.iloc[-1]}
+def report(label, c, trades):
+    y = (c.index[-1] - c.index[0]).days / 365.25
+    part = lambda a, b: (c[a:b].iloc[-1] / c[a:b].iloc[0]) ** (1 / ((c[a:b].index[-1] - c[a:b].index[0]).days / 365.25)) - 1
+    m = c.resample("ME").last().pct_change().dropna()
+    print(f"{label:34} 2011-18 {part('2011', '2018'):6.1%} | 2019-26 {part('2019', '2026'):6.1%} | "
+          f"total {(c.iloc[-1] / START) ** (1 / y) - 1:6.1%}/yr | worst drop {(c / c.cummax() - 1).min():6.1%} | "
+          f"{len(trades) / y:3.0f} trades/yr, win {np.mean(np.array(trades) > 0):3.0%} | "
+          f"avg ${(c.iloc[-1] - START) / (y * 12):,.0f}/month on $25k | months >= +10%: {(m >= .1).mean():3.0%}")
 
 
 if __name__ == "__main__":
-    syms = sorted({s for c in SLEEVES.values() for s in c["tradeable"] + c["signal_symbols"]} | {"BIL"})
-    px = pd.concat([yahoo(s) for s in syms], axis=1, sort=True)
-    px = px[~px.index.duplicated()].ffill()
-    start = pd.Timestamp("2011-01-03")
-    curves = {n: run(n, c, px, start) for n, c in SLEEVES.items()}
-    spy = px["SPY"][px.index >= start]
-    curves["SPY buy & hold"] = spy / spy.iloc[0] * START_CAPITAL
-    for n, s in curves.items():
-        stats(s.dropna(), n)
-    combo = curves["aggressive"] * 2
-    yrs = (combo.index[-1] - combo.index[0]).days / 365.25
-    cm = combo.resample("ME").last().pct_change().dropna()
-    print(f"\n=== BOT WITH ALL $50k ===")
-    print(f"$50k became ${combo.iloc[-1]:,.0f} | CAGR {(combo.iloc[-1]/50000)**(1/yrs)-1:.1%} | "
-          f"max drawdown {(combo/combo.cummax()-1).min():.1%} | avg month ${cm.mean()*50000:,.0f} on $50k | "
-          f"months >= $5k pace: {(cm >= 0.10).mean():.1%}")
-    pd.DataFrame(curves).assign(combined=combo).to_csv("backtest_results.csv")
+    px = pd.concat([yahoo(s) for s in SWING_SYMBOLS], axis=1, sort=True).ffill().loc["2009":]
+    print("Swing bot (RSI 2), 2% risk per trade, up to 4x, long + short")
+    for cost in (0.0, 0.0002, 0.0005):
+        report(f"cost {cost:.2%} per side", *swing_backtest(px, cost))
+    report("long only, cost 0.02%", *swing_backtest(px, short=False))

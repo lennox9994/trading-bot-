@@ -1,50 +1,44 @@
-# Paper Trading Bot: 3× Nasdaq / S&P 500, learning, $50,000
+# Paper Trading Bots: day trading + swing, $50,000, long and short
 
-A fully automated trading bot for an **Alpaca paper account (fake money)**.
-It runs every US trading day on GitHub Actions with no input from you, and
-publishes a dashboard website with all-time P&L, today's trades and charts.
+Two automated bots on an Alpaca **paper** account (fake money), $25,000 each.
+Goal set by the owner: $5,000/month on $50,000. The evidence below says that
+is far out of reach; this is an experiment to measure the real costs.
 
-## Strategy
-- Trades **TQQQ** (3× Nasdaq-100) and **UPRO** (3× S&P 500) with up to $50,000.
-- Holds them only in a **calm uptrend**: the index (QQQ / SPY) is above its
-  moving average and its 20-day volatility is below a cap. Otherwise the money
-  waits in T-bills (**SGOV**).
-- **Volatility targeting:** when TQQQ/UPRO swing harder than a target, the bot
-  holds less of them.
-- **Learning:** on the first trading day of each month the bot replays the last
-  3 years with 36 combinations of (average length 150/200/250 days ×
-  volatility cap 25/30/35% × volatility target 30–60%), scores each by yearly
-  return ÷ worst drop, and uses the winner that month. It only looks at the
-  past. The dashboard shows each month's choice.
+## The two bots
+**Day trading (ORB, QQQ)** — Zarattini, Barbon & Aziz (2024), *Can Day Trading
+Really Be Profitable?* If the first 5-minute bar (9:30–9:35 New York) is green,
+buy QQQ at 9:35; if red, sell it short. Stop at the other end of that bar,
+target 10x the risk, otherwise closed at 15:50. Nothing is held overnight.
 
-## Honest expectations
-Backtest 2011–2026 on real daily prices with costs. The learning step only ever
-saw past data (walk-forward):
+**Swing (RSI(2), SPY / IWM / DIA)** — Connors. Above the 200-day average and
+RSI(2) below 10: buy. Below it and RSI(2) above 90: sell short. Out when the
+price crosses the 5-day average, at the stop (3x the normal daily move) or
+after 20 days. Checked every day at 15:50.
 
-| | Yearly return | Worst drop | Avg. per month on $50k | Months reaching +10% ($5k pace) |
-|---|---|---|---|---|
-| **this bot** | 24.0% | **−42%** | ≈ $1,100 | 21% |
-| same rules, fixed settings | 22.6% | −36% | ≈ $1,050 | 21% |
-| just holding SPY | 13.5% | −34% | ≈ $570 | 2% |
+**Size:** every trade risks 2% of that bot's money (the loss if the stop is
+hit); the position is capped at 4x the bot's money (broker margin).
 
-Bad years happen: 2011 −23%, 2018 −24%, 2022 −33%, 2026 so far −10%.
+## Honest expectations (backtests, $25k per bot)
+| | per year | worst drop | avg per month |
+|---|---|---|---|
+| Day trading, cost 0 | 24% | -39% | ~$1,870 |
+| Day trading, cost 0.005% per side | 13% | -44% | ~$520 |
+| Day trading, cost 0.01% per side | 2% | -61% | ~$50 |
+| Day trading, cost 0.02% per side | -16% | -89% | loses |
+| Swing, cost 0.02% per side (2011–2026) | 7% | -50% | ~$270 |
 
-More leverage was tested and is worse: on the Nasdaq-100 with the same trend
-filter, 5× made less than 3× (−74% worst drop), 10× lost 99%, and 20× went to
-zero in November 2011. A single −5% day wipes out a 20× position.
-
-**$5,000/month on $50,000 = 10% per month. The bot reached that pace in about
-one month in five, never on average.**
-
-Strategies that were tested and *not* used are listed in `docs/WISSEN.md`.
+The day-trading result depends almost entirely on trading costs (spread and
+slippage of the stop orders); the paper account will show what they really
+are. Even at zero cost, 2026 was -20%. The $5k/month goal would need ~10% per
+month; neither bot comes close on average.
 
 ## Safety features
-- **Kill line:** if the bot falls 55% below its own peak, which is worse than
-  anything in the test, it sells everything to SGOV and stays there. To switch it back on, set the repo variable
-  `BOT_RESUME_AGGRESSIVE` = the date to restart from.
-- **Paper vs. backtest:** the report and dashboard re-run the same rules over
-  the same days and show the gap.
-- **Telegram (optional):** a message after every trading run, an alert if a run
+- **Kill line:** a bot that falls 50% (day trading) / 60% (swing) below its own
+  peak closes its trades and stops. To switch it back on, set the repo variable
+  `BOT_RESUME_ORB` or `BOT_RESUME_SWING` = the date to restart from.
+- If GitHub starts the morning job too late (after 9:50), there is no day trade
+  that day. A day trade left open by a failed run is closed the next morning.
+- **Telegram (optional):** a message after every run, an alert if a run
   fails, and a weekly report on Fridays.
 - `bot/alpaca.py` is hard-wired to Alpaca's **paper** endpoint.
 
@@ -56,7 +50,6 @@ Strategies that were tested and *not* used are listed in `docs/WISSEN.md`.
 2. **GitHub:** create a *private* repository and upload this folder.
 3. In the repo: *Settings → Secrets and variables → Actions*:
    - *Secrets* tab: add `ALPACA_KEY_ID` and `ALPACA_SECRET_KEY`.
-   - *Variables* tab: add `BOT_START_DATE` = the day you start, e.g. `2026-12-08`.
 4. *Actions* tab → *Paper trading bot* → *Run workflow* → mode `dry-run`
    to check it works without trading.
 5. *Optional, Telegram on your phone:* in Telegram open **@BotFather** → `/newbot`
@@ -65,7 +58,7 @@ Strategies that were tested and *not* used are listed in `docs/WISSEN.md`.
    number after `"chat":{"id":`. Add both as secrets `TELEGRAM_BOT_TOKEN`
    and `TELEGRAM_CHAT_ID`.
 
-From then on it trades by itself every weekday morning (New York time).
+From then on it trades by itself every weekday (9:35 and 15:50 New York time).
 6. **Dashboard website:** *Settings → General → Danger Zone → Change
    visibility → Public* (free GitHub plans only publish public repos; the
    repo holds no keys), then *Settings → Pages → Source: **GitHub Actions***.
@@ -76,24 +69,28 @@ From then on it trades by itself every weekday morning (New York time).
 ```bash
 pip install -r requirements.txt
 export ALPACA_KEY_ID=...  ALPACA_SECRET_KEY=...  BOT_START_DATE=2026-12-08
-python bot/run.py --dry-run     # see what it would do
-python bot/run.py               # trade (run once per trading day, ~10:15 NY time)
+python bot/run.py orb-open --dry-run    # what the day trade would be
+python bot/run.py afternoon --dry-run   # what the swing bot would do
+python bot/run.py orb-open              # start ~9:05 NY: waits for 9:35, places the day trade
+python bot/run.py afternoon             # start ~15:20 NY: closes the day trade, runs swing
 python bot/report.py            # profit vs. the $5k/month goal
 python bot/dashboard.py         # writes site/index.html
 ```
 
 ## Files
-- `bot/strategies.py`: the strategy and the monthly learning step (shared with the backtest).
-- `bot/run.py`: daily trading run. `bot/report.py`: text report. `bot/dashboard.py` +
-  `bot/dashboard_template.html`: the dashboard website.
-- `bot/sleeves.py`, `bot/history.py`: work out the bot's money and daily value from
-  Alpaca's own fill history, so the bot keeps no files and can run anywhere.
-- `bot/sim.py`: simulator shared by backtest, report and dashboard. `bot/notify.py`: Telegram.
-- `backtest.py`, `tests/test_bot.py`: backtest, and an offline end-to-end test
-  against a simulated account (also builds a sample dashboard).
+- `bot/strategies.py`: the rules of both bots (shared by the live code and the backtests).
+- `bot/run.py`: live runs (`orb-open`, `afternoon`). `bot/report.py`: text report.
+  `bot/dashboard.py` + `bot/dashboard_template.html`: the dashboard website.
+- `bot/sleeves.py`, `bot/history.py`: work out each bot's money, open trades and daily
+  value from Alpaca's own fill history, so the bots keep no files and can run anywhere.
+- `bot/notify.py`: Telegram.
+- `backtest.py`: swing backtest (Yahoo daily data). `research/orb.py`: day-trading
+  backtest on Alpaca 5-minute data (run it via the *Research* workflow).
+- `tests/test_bot.py`: offline end-to-end test against a simulated account
+  (also builds a sample dashboard).
 - `.claude/skills/`: two Claude skills for testing strategies (MIT licence).
 - `docs/WISSEN.md`: research notes (German).
 
 ## Rules worth knowing
-- Don't trade TQQQ, UPRO or SGOV by hand in the same paper account; that would mix up the books.
+- Don't trade QQQ, SPY, IWM or DIA by hand in the same paper account; that would mix up the books.
 - Give it **at least 3–6 months** before judging. A single month says almost nothing.

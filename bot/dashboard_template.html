@@ -42,7 +42,7 @@
   .pill.ok { background:rgba(38,166,154,.18); color:var(--green); }
   .pill.watch { background:rgba(240,180,41,.18); color:var(--amber); }
   .pill.out { background:rgba(239,83,80,.18); color:var(--red); }
-  .why { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+  .sig { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
   .check { margin:4px 0; font-size:14px; }
   .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
   @media (max-width:800px) { .two { grid-template-columns:1fr; } .chart { height:280px; } }
@@ -55,35 +55,34 @@
   <header>
     <div>
       <h1>📈 Trading-Bot Dashboard</h1>
-      <div class="muted">Paper-Trading (Spielgeld) · 3×-Hebel Nasdaq-100 &amp; S&amp;P 500 · lernt jeden Monat neu</div>
+      <div class="muted">Paper-Trading (Spielgeld) · 2 Bots: Day-Trading (ORB auf QQQ) &amp; Swing (RSI 2 auf SPY/IWM/DIA) · long &amp; short</div>
     </div>
     <div class="muted" id="generated"></div>
   </header>
 
   <div class="grid" id="cards"></div>
+  <div class="grid" id="botCards"></div>
 
   <div class="panel">
-    <h2>All-Time: Bot gegen Nasdaq-100 (QQQ)</h2>
+    <h2>All-Time: beide Bots zusammen gegen Nasdaq-100 (QQQ)</h2>
     <div class="chart" id="equityChart"></div>
-    <div class="legend">
-      <span><i style="background:var(--blue)"></i>Bot (Paper-Konto)</span>
-      <span><i style="background:#8b949e"></i>QQQ einfach halten</span>
-      <span><i style="background:var(--amber)"></i>Gleiche Regeln im Backtest</span>
-    </div>
+    <div class="legend" id="equityLegend"></div>
   </div>
 
   <div class="panel">
-    <h2>Heute im Detail <span class="muted" id="sessionDay"></span></h2>
+    <h2>Day-Trading heute <span class="muted" id="sessionDay"></span></h2>
+    <div class="muted" id="orbText" style="margin-bottom:10px"></div>
     <div class="tabs" id="intraTabs"></div>
     <div class="chart small" id="intraChart"></div>
-    <div class="legend"><span>▲ grün = Kauf des Bots · ▼ rot = Verkauf · 5-Minuten-Kerzen, Uhrzeit New York</span></div>
+    <div class="legend"><span>▲ grün = Kauf · ▼ rot = Verkauf/Leerverkauf · gestrichelt: Stop (rot) und Ziel (grün) des Day-Trades · 5-Minuten-Kerzen, Uhrzeit New York</span></div>
     <h2 style="margin-top:16px">Trades heute</h2>
     <div id="todayTrades"></div>
   </div>
 
   <div class="panel">
-    <h2>Warum ist der Bot gerade so positioniert?</h2>
-    <div class="why" id="why"></div>
+    <h2>Swing-Bot: Signale (Stand letzter Schlusskurs)</h2>
+    <div class="muted" id="swingIntro" style="margin-bottom:10px"></div>
+    <div class="sig" id="signals"></div>
   </div>
 
   <div class="panel">
@@ -91,21 +90,15 @@
     <div class="tabs" id="dailyTabs"></div>
     <div class="chart" id="dailyChart"></div>
     <div class="legend">
-      <span><i style="background:var(--amber)"></i><span id="smaLabel">Durchschnitt</span> (Trend-Linie des Bots)</span>
-      <span>▲ K = Kauf · ▼ V = Verkauf (Beträge in der Tabelle „Alle Trades“)</span>
+      <span><i style="background:var(--amber)"></i>200-Tage-Linie</span>
+      <span><i style="background:#b083f0"></i>5-Tage-Linie</span>
+      <span>▲ K = Kauf · ▼ V = Verkauf</span>
     </div>
   </div>
 
-  <div class="two">
-    <div class="panel">
-      <h2>Aktuelle Positionen</h2>
-      <div id="positions"></div>
-    </div>
-    <div class="panel">
-      <h2>Was der Bot gelernt hat</h2>
-      <div class="muted" style="margin-bottom:8px" id="learnIntro"></div>
-      <div class="scroll" id="learn"></div>
-    </div>
+  <div class="panel">
+    <h2>Aktuelle Positionen</h2>
+    <div id="positions"></div>
   </div>
 
   <div class="panel">
@@ -125,6 +118,7 @@ const pct = (v, sign) => (sign && v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v
 const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
 const nyTime = iso => new Date(iso).toLocaleString("de-DE", {timeZone: "America/New_York", hour: "2-digit", minute: "2-digit"});
 const deDate = d => d.split("-").reverse().join(".");
+const BOTCOL = { orb: "#4c8dff", swing: "#b083f0" };
 
 const chartOpts = {
   layout: { background: { color: "#161b22" }, textColor: "#8b949e", fontSize: 12 },
@@ -143,54 +137,55 @@ function candles(chart) {
   return chart.addCandlestickSeries({ upColor: "#26a69a", downColor: "#ef5350", borderVisible: false,
                                       wickUpColor: "#26a69a", wickDownColor: "#ef5350" });
 }
+const killPill = k => { const c = k.state === "OUT" ? "out" : k.state === "WATCH" ? "watch" : "ok";
+  return `<span class="pill ${c}">${{ OK: "OK", WATCH: "Warnung", OUT: "Gestoppt" }[k.state]}</span>`; };
 
 // ---------------------------------------------------------------- cards
 $("generated").textContent = "Stand: " + DATA.generated + (DATA.market_open ? " · Börse offen" : " · Börse geschlossen");
-const goalShare = Math.max(0, Math.min(1, DATA.per_month / DATA.goal));
-const k = DATA.kill;
-const killCls = k.state === "OUT" ? "out" : k.state === "WATCH" ? "watch" : "ok";
-const killTxt = { OK: "OK", WATCH: "Warnung", OUT: "Gestoppt" }[k.state];
-const inMarket = DATA.positions.filter(p => p.symbol !== DATA.cash_symbol && p.value > 1).map(p => p.symbol);
-const tgtMarket = Object.keys(DATA.targets).filter(s => s !== DATA.cash_symbol);
+const T = DATA.total;
+const goalShare = Math.max(0, Math.min(1, T.per_month / DATA.goal));
 $("cards").innerHTML = `
-  <div class="card"><div class="label">All-Time Gewinn</div>
-    <div class="big ${cls(DATA.pnl)}">${usd(DATA.pnl, true)}</div>
-    <div class="sub">${pct(DATA.pnl_pct, true)} seit ${deDate(DATA.start_date)}</div></div>
+  <div class="card"><div class="label">All-Time Gewinn (beide)</div>
+    <div class="big ${cls(T.pnl)}">${usd(T.pnl, true)}</div>
+    <div class="sub">${pct(T.pnl_pct, true)} seit ${deDate(DATA.start_date)}</div></div>
   <div class="card"><div class="label">Heute</div>
-    <div class="big ${cls(DATA.today_pnl)}">${usd(DATA.today_pnl, true)}</div>
-    <div class="sub">${pct(DATA.today_pct, true)} · ${DATA.today_fills.length} Trades</div></div>
-  <div class="card"><div class="label">Bot-Kapital</div>
-    <div class="big">${usd(DATA.value)}</div>
-    <div class="sub">Start: ${usd(DATA.start_capital)}</div></div>
+    <div class="big ${cls(T.today_pnl)}">${usd(T.today_pnl, true)}</div>
+    <div class="sub">${pct(T.today_pct, true)} · ${DATA.today_fills.length} Trades</div></div>
+  <div class="card"><div class="label">Kapital der Bots</div>
+    <div class="big">${usd(T.value)}</div>
+    <div class="sub">Start: ${usd(T.start)}</div></div>
   <div class="card"><div class="label">Tempo pro Monat</div>
-    <div class="big ${cls(DATA.per_month)}">${usd(DATA.per_month, true)}</div>
+    <div class="big ${cls(T.per_month)}">${usd(T.per_month, true)}</div>
     <div class="sub">Ziel ${usd(DATA.goal)} · ${Math.round(goalShare * 100)} % erreicht</div>
-    <div class="bar"><div style="width:${goalShare * 100}%;background:var(--green)"></div></div></div>
-  <div class="card"><div class="label">Im Markt?</div>
-    <div class="big">${inMarket.length ? inMarket.join(" + ") : "Nein, Cash"}</div>
-    <div class="sub">Nächster Plan: ${tgtMarket.length ? tgtMarket.map(s => s + " " + pct(DATA.targets[s])).join(", ") : "Cash (" + DATA.cash_symbol + ")"}</div></div>
-  <div class="card"><div class="label">Kill-Linie</div>
-    <div class="big"><span class="pill ${killCls}">${killTxt}</span></div>
-    <div class="sub">${pct(k.dd)} vom Hoch · Stopp bei −${Math.round(k.limit * 100)} %</div>
-    <div class="bar"><div style="width:${Math.min(100, -k.dd / k.limit * 100)}%;background:var(--${killCls === "ok" ? "green" : killCls === "watch" ? "amber" : "red"})"></div></div></div>`;
+    <div class="bar"><div style="width:${goalShare * 100}%;background:var(--green)"></div></div></div>`;
+$("botCards").innerHTML = DATA.bots.map(b => {
+  const pos = b.positions.filter(p => Math.abs(p.value) > 1).map(p => (p.qty < 0 ? "Short " : "Long ") + p.symbol);
+  return `<div class="card" style="border-top:3px solid ${BOTCOL[b.key]}"><div class="label">${b.label}</div>
+    <div class="big ${cls(b.pnl)}">${usd(b.pnl, true)}</div>
+    <div class="sub">${usd(b.value)} von ${usd(b.start)} · heute <span class="${cls(b.today_pnl)}">${usd(b.today_pnl, true)}</span></div>
+    <div class="sub">${b.trades} Ausführungen · ${pos.length ? pos.join(", ") : "keine Position"}</div>
+    <div class="sub">Kill-Linie ${killPill(b.kill)} ${pct(b.kill.dd)} vom Hoch · Stopp bei −${Math.round(b.kill.limit * 100)} %</div></div>`;
+}).join("");
 
 // ---------------------------------------------------------------- equity chart
 {
-  const ch = makeChart($("equityChart"), { rightPriceScale: { borderColor: "#262c36" } });
+  const ch = makeChart($("equityChart"));
   const add = (data, color, width) => { if (data.length) ch.addLineSeries({ color, lineWidth: width, priceLineVisible: false, lastValueVisible: true }).setData(data); };
   add(DATA.qqq_curve, "#8b949e", 1);
-  add(DATA.bt_curve, "#f0b429", 1);
-  add(DATA.curve, "#4c8dff", 3);
+  DATA.bots.forEach(b => add(b.curve, BOTCOL[b.key], 1));
+  add(DATA.curve, "#26a69a", 3);
   ch.timeScale().fitContent();
+  $("equityLegend").innerHTML = `<span><i style="background:#26a69a"></i>Beide Bots zusammen</span>` +
+    DATA.bots.map(b => `<span><i style="background:${BOTCOL[b.key]}"></i>${b.label}</span>`).join("") +
+    `<span><i style="background:#8b949e"></i>QQQ einfach halten (mit gleichem Startbetrag)</span>`;
 }
 
-// ---------------------------------------------------------------- markers
+// ---------------------------------------------------------------- markers + tabs
 function markersFor(symbol, keyFn) {
   const groups = {};
   for (const f of DATA.fills.filter(f => f.symbol === symbol)) {
     const key = keyFn(f) + "|" + f.side;
-    groups[key] = groups[key] || { time: keyFn(f), side: f.side, amount: 0 };
-    groups[key].amount += f.amount;
+    groups[key] = groups[key] || { time: keyFn(f), side: f.side };
   }
   return Object.values(groups).sort((a, b) => a.time < b.time ? -1 : a.time > b.time ? 1 : 0).map(g => ({
     time: g.time, position: g.side === "buy" ? "belowBar" : "aboveBar",
@@ -198,95 +193,108 @@ function markersFor(symbol, keyFn) {
     text: g.side === "buy" ? "K" : "V",
   }));
 }
-function tabs(el, symbols, onPick, linkFn) {
+function tabs(el, symbols, onPick) {
   el.innerHTML = symbols.map(s => `<button data-s="${s}">${s}</button>`).join("") +
     `<a id="${el.id}-tv" target="_blank" rel="noopener">In TradingView öffnen ↗</a>`;
   const pick = s => {
     el.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.s === s));
-    $(el.id + "-tv").href = "https://www.tradingview.com/chart/?symbol=" + linkFn(s);
+    $(el.id + "-tv").href = "https://www.tradingview.com/chart/?symbol=" + exchange(s);
     onPick(s);
   };
   el.querySelectorAll("button").forEach(b => b.onclick = () => pick(b.dataset.s));
   return pick;
 }
-const exchange = s => ({ TQQQ: "NASDAQ:TQQQ", QQQ: "NASDAQ:QQQ", UPRO: "AMEX:UPRO", SPY: "AMEX:SPY" }[s] || s);
-const traded = s => DATA.fills.some(f => f.symbol === s);
-const firstSymbol = ["TQQQ", "UPRO", "QQQ", "SPY"].find(s => DATA.today_fills.some(f => f.symbol === s)) ||
-                    ["TQQQ", "UPRO", "QQQ", "SPY"].find(traded) || "TQQQ";
+const SYMS = Object.keys(DATA.candles);
+const exchange = s => ({ QQQ: "NASDAQ:QQQ", SPY: "AMEX:SPY", IWM: "AMEX:IWM", DIA: "AMEX:DIA" }[s] || s);
+const firstSymbol = SYMS.find(s => DATA.today_fills.some(f => f.symbol === s)) || "QQQ";
 
-// ---------------------------------------------------------------- intraday chart
+// ---------------------------------------------------------------- ORB today
 $("sessionDay").textContent = "(" + deDate(DATA.session_day) + ")";
 {
+  const o = DATA.orb, R = DATA.rules;
+  let txt = `Regel: Ist die erste 5-Minuten-Kerze (9:30–9:35) grün, kauft der Bot QQQ, ist sie rot, verkauft er leer. Stop am anderen Ende der Kerze, Ziel ${R.target_r}× das Risiko, sonst raus um 15:50. Pro Trade ${pct(R.risk)} Risiko, Position höchstens ${R.max_lev}× das Bot-Kapital.`;
+  if (o.bar) {
+    const dir = o.bar.close > o.bar.open ? "grün ↑" : o.bar.close < o.bar.open ? "rot ↓" : "flach";
+    txt += `<br><b>Erste Kerze am ${deDate(o.session_day)}: ${dir}</b> (Eröffnung ${usd2(o.bar.open)}, Hoch ${usd2(o.bar.high)}, Tief ${usd2(o.bar.low)}, Schluss ${usd2(o.bar.close)}). `;
+    txt += o.plan ? `Laut Regeln: <b>${o.plan.side > 0 ? "Long" : "Short"}</b> ab ca. ${usd2(o.plan.entry)}, Stop ${usd2(o.plan.stop)}, Ziel ${usd2(o.plan.target)}, ${o.plan.qty} Stück ≈ ${o.plan.lev.toLocaleString("de-DE", {maximumFractionDigits: 1})}× Hebel.`
+                  : "Laut Regeln: kein Trade.";
+  }
+  $("orbText").innerHTML = txt;
   const ch = makeChart($("intraChart"), { timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#262c36" } });
   const series = candles(ch);
+  let lines = [];
   const nyKey = f => { const t = new Date(f.time); const ny = new Date(t.toLocaleString("en-US", { timeZone: "America/New_York" }));
                        return Math.floor(Date.UTC(ny.getFullYear(), ny.getMonth(), ny.getDate(), ny.getHours(), ny.getMinutes() - ny.getMinutes() % 5) / 1000); };
-  const pick = tabs($("intraTabs"), ["TQQQ", "UPRO", "QQQ", "SPY"], s => {
+  const pick = tabs($("intraTabs"), SYMS, s => {
     const bars = DATA.intraday[s] || [];
     series.setData(bars);
+    lines.forEach(l => series.removePriceLine(l)); lines = [];
+    if (s === "QQQ" && o.plan) {
+      lines.push(series.createPriceLine({ price: o.plan.stop, color: "#ef5350", lineStyle: 2, lineWidth: 1, title: "Stop" }));
+      lines.push(series.createPriceLine({ price: o.plan.target, color: "#26a69a", lineStyle: 2, lineWidth: 1, title: "Ziel" }));
+    }
     const times = new Set(bars.map(b => b.time));
-    series.setMarkers(markersFor(s, nyKey).filter(m => m.time >= DATA.intraday[s]?.[0]?.time && times.has(m.time)));
+    series.setMarkers(markersFor(s, nyKey).filter(m => times.has(m.time)));
     ch.timeScale().fitContent();
-  }, exchange);
+  });
   pick(firstSymbol);
   if (!Object.values(DATA.intraday).some(b => b.length)) $("intraChart").innerHTML = '<div class="empty">Für diesen Tag gibt es noch keine Minuten-Kurse.</div>';
 }
 
 // ---------------------------------------------------------------- trades tables
+const botName = k => (DATA.bots.find(b => b.key === k) || {}).label || k;
 function tradeTable(list, withDate) {
   if (!list.length) return '<div class="empty">Keine Trades.</div>';
-  return `<table><tr>${withDate ? "<th>Datum</th>" : ""}<th>Uhrzeit (NY)</th><th>Aktion</th><th>Symbol</th><th class="r">Stück</th><th class="r">Preis</th><th class="r">Betrag</th></tr>` +
-    list.map(f => `<tr>${withDate ? `<td>${deDate(f.date)}</td>` : ""}<td>${f.time.length > 10 ? nyTime(f.time) : "–"}</td>
-      <td><span class="pill ${f.side}">${f.side === "buy" ? "Kauf" : "Verkauf"}</span></td><td>${f.symbol}</td>
+  return `<table><tr>${withDate ? "<th>Datum</th>" : ""}<th>Uhrzeit (NY)</th><th>Bot</th><th>Aktion</th><th>Symbol</th><th class="r">Stück</th><th class="r">Preis</th><th class="r">Betrag</th></tr>` +
+    list.map(f => `<tr>${withDate ? `<td>${deDate(f.date)}</td>` : ""}<td>${f.time.length > 10 ? nyTime(f.time) : "–"}</td><td>${botName(f.bot)}</td>
+      <td><span class="pill ${f.side}">${f.side === "buy" ? "Kauf" : f.short ? "Leerverkauf" : "Verkauf"}</span></td><td>${f.symbol}</td>
       <td class="r">${f.qty.toLocaleString("de-DE")}</td><td class="r">${usd2(f.price)}</td><td class="r">${usd(f.amount)}</td></tr>`).join("") + "</table>";
 }
 $("todayTrades").innerHTML = tradeTable(DATA.today_fills, false);
 $("allTrades").innerHTML = tradeTable([...DATA.fills].reverse(), true);
 
-// ---------------------------------------------------------------- why
-$("why").innerHTML = DATA.reasons.map(r => `
-  <div class="card">
-    <div class="label">${r.lev} (3× ${r.base})</div>
-    <div class="check">${r.above ? "✅" : "❌"} ${r.base} ${usd2(r.close)} ${r.above ? "über" : "unter"} ${DATA.params.sma}-Tage-Linie (${usd2(r.avg)})</div>
-    <div class="check">${r.calm ? "✅" : "❌"} Schwankung ${pct(r.vol)} ${r.calm ? "unter" : "über"} Grenze ${pct(r.cap)}</div>
-    <div class="check">⚖️ ${r.lev} schwankt ${pct(r.lev_vol)} → ${r.on ? "Anteil " + pct(r.weight) + " (Ziel-Schwankung " + pct(r.tv) + ")" : "kein Anteil"}</div>
-    <div class="sub" style="margin-top:6px">${r.on ? "→ Bot hält " + r.lev : "→ Bot bleibt bei " + r.lev + " draußen"}</div>
-  </div>`).join("");
+// ---------------------------------------------------------------- swing signals
+{
+  const R = DATA.rules;
+  $("swingIntro").innerHTML = `Regel: Über der 200-Tage-Linie und RSI(2) unter ${R.rsi_low} → kaufen. Unter der 200-Tage-Linie und RSI(2) über ${R.rsi_high} → leerverkaufen. Raus, wenn der Kurs die 5-Tage-Linie kreuzt, am Stop (3× die normale Tagesschwankung) oder nach 20 Tagen. Der Bot prüft das jeden Tag um 15:50 New York.`;
+  $("signals").innerHTML = DATA.signals.map(s => {
+    const t = s.trade;
+    const state = t ? `${t.side > 0 ? "Long" : "Short"} seit ${deDate(t.date)} zu ${usd2(t.price)} · Stop ${usd2(t.stop)} · raus wenn ${t.side > 0 ? "über" : "unter"} ${usd2(s.sma5)}`
+                    : s.entry ? `Signal: <b>${s.entry > 0 ? "Kaufen" : "Leerverkaufen"}</b> (wird um 15:50 ausgeführt)` : "Kein Signal";
+    return `<div class="card"><div class="label">${s.symbol} · ${deDate(s.date)}</div>
+      <div class="check">${s.above ? "📈" : "📉"} ${usd2(s.close)} ${s.above ? "über" : "unter"} 200-Tage-Linie (${usd2(s.sma200)})</div>
+      <div class="check">${s.rsi < R.rsi_low ? "🟢" : s.rsi > R.rsi_high ? "🔴" : "⚪"} RSI(2): ${s.rsi.toLocaleString("de-DE")}</div>
+      <div class="sub" style="margin-top:6px">${state}</div></div>`;
+  }).join("") || '<div class="empty">Keine Daten.</div>';
+}
 
 // ---------------------------------------------------------------- daily chart
-$("smaLabel").textContent = DATA.params.sma + "-Tage-Linie";
 {
   const ch = makeChart($("dailyChart"));
   const series = candles(ch);
-  const sma = ch.addLineSeries({ color: "#f0b429", lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
-  const n = DATA.params.sma;
-  const pick = tabs($("dailyTabs"), ["TQQQ", "UPRO", "QQQ", "SPY"], s => {
+  const sma200 = ch.addLineSeries({ color: "#f0b429", lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
+  const sma5 = ch.addLineSeries({ color: "#b083f0", lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
+  const avg = (bars, n) => { const out = []; let sum = 0;
+    bars.forEach((b, i) => { sum += b.close; if (i >= n) sum -= bars[i - n].close; if (i >= n - 1) out.push({ time: b.time, value: sum / n }); });
+    return out; };
+  const pick = tabs($("dailyTabs"), SYMS, s => {
     const bars = DATA.candles[s] || [];
     series.setData(bars);
-    const base = { TQQQ: "QQQ", UPRO: "SPY" }[s] || s;
-    // the trend line is drawn on the index the bot watches (QQQ / SPY)
-    if (base === s) {
-      const out = []; let sum = 0;
-      bars.forEach((b, i) => { sum += b.close; if (i >= n) sum -= bars[i - n].close; if (i >= n - 1) out.push({ time: b.time, value: sum / n }); });
-      sma.setData(out);
-    } else sma.setData([]);
+    sma200.setData(avg(bars, 200)); sma5.setData(avg(bars, 5));
     series.setMarkers(markersFor(s, f => f.date).filter(m => bars.length && m.time >= bars[0].time));
     ch.timeScale().fitContent();
-  }, exchange);
-  pick(["QQQ", "SPY"].includes(firstSymbol) ? firstSymbol : firstSymbol);
+  });
+  pick(DATA.fills.length ? DATA.fills[DATA.fills.length - 1].symbol : "SPY");
 }
 
 // ---------------------------------------------------------------- positions
-$("positions").innerHTML = DATA.positions.length ? `<table><tr><th>Symbol</th><th class="r">Stück</th><th class="r">Kurs</th><th class="r">Wert</th><th class="r">Heute</th><th class="r">Gesamt</th></tr>` +
-  DATA.positions.map(p => `<tr><td>${p.symbol}</td><td class="r">${p.qty.toLocaleString("de-DE")}</td><td class="r">${usd2(p.price)}</td><td class="r">${usd(p.value)}</td>
-    <td class="r ${cls(p.today)}">${usd(p.today, true)}</td><td class="r ${cls(p.unrealized)}">${usd(p.unrealized, true)}</td></tr>`).join("") + "</table>"
-  : '<div class="empty">Noch keine Positionen.</div>';
-
-// ---------------------------------------------------------------- learning
-$("learnIntro").textContent = `Jeden Monat testet der Bot ${DATA.grid_size} Einstellungen an den letzten 3 Jahren und nimmt die beste (Rendite im Verhältnis zum schlimmsten Verlust). Aktuell: ${DATA.params.sma}-Tage-Linie, Schwankungsgrenze ${pct(DATA.params.cap)}, Ziel-Schwankung ${pct(DATA.params.tv)}.`;
-$("learn").innerHTML = `<table><tr><th>Monat</th><th>Trend-Linie</th><th>Grenze</th><th>Ziel</th><th></th></tr>` +
-  [...DATA.learn].reverse().map(l => `<tr><td>${l.month.split("-").reverse().join(".")}</td><td>${l.params[0]} Tage</td><td>${pct(l.params[1])}</td><td>${pct(l.params[2])}</td>
-    <td>${l.changed ? '<span class="pill watch">geändert</span>' : ""}</td></tr>`).join("") + "</table>";
+{
+  const rows = DATA.bots.flatMap(b => b.positions.map(p => Object.assign({ bot: b.label }, p)));
+  $("positions").innerHTML = rows.length ? `<table><tr><th>Bot</th><th>Symbol</th><th>Richtung</th><th class="r">Stück</th><th class="r">Kurs</th><th class="r">Wert</th><th class="r">Heute</th><th class="r">Gesamt</th></tr>` +
+    rows.map(p => `<tr><td>${p.bot}</td><td>${p.symbol}</td><td>${p.qty < 0 ? "Short" : "Long"}</td><td class="r">${Math.abs(p.qty).toLocaleString("de-DE")}</td><td class="r">${usd2(p.price)}</td><td class="r">${usd(Math.abs(p.value))}</td>
+      <td class="r ${cls(p.today)}">${usd(p.today, true)}</td><td class="r ${cls(p.unrealized)}">${usd(p.unrealized, true)}</td></tr>`).join("") + "</table>"
+    : '<div class="empty">Keine offenen Positionen (Day-Trades werden jeden Tag vor Börsenschluss geschlossen).</div>';
+}
 </script>
 </body>
 </html>

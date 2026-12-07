@@ -94,3 +94,33 @@ Am meisten wurde mit etwa 3× verdient. Darüber frisst die Schwankung den Gewin
 **Automatisches Lernen** (jeden Monat beste von 36 Einstellungen aus den letzten 3 Jahren):
 23,4–24,0 %/J bei max. −42 bis −44 %, gegenüber 22,6–22,8 %/J bei −36 % mit festen Einstellungen.
 Das sind etwas mehr Rendite und tiefere Einbrüche. Auf Wunsch eingebaut.
+
+## 9. Zwei aktive Bots statt Trend-Bot (8.12.2026)
+
+Wunsch: aktiv handeln mit Einsatz, Hebel, Ziel und Stop statt Geld in SGOV
+parken. Getestet mit genau den Live-Regeln (2 % Risiko pro Trade, Position
+höchstens 4× das Bot-Kapital, long und short):
+
+**Day-Trading ORB auf QQQ (2016–2026, 5-Minuten-Kerzen von Alpaca):**
+| Kosten pro Seite | pro Jahr | schlimmster Verlust | Ø/Monat auf $50k |
+|---|---|---|---|
+| 0 | 24,3 % | −39 % | $3.735 |
+| 0,005 % | 12,8 % | −44 % | $1.034 |
+| 0,01 % | 2,3 % | −61 % | $105 |
+| 0,02 % | −15,9 % | −89 % | Verlust |
+
+- Trefferquote nur 24 %: wenige große Gewinner tragen alles.
+- 2 % Risiko bringt kaum mehr als 1 %, weil fast immer die 4×-Grenze greift,
+  aber deutlich tiefere Verluste.
+- 2026 war selbst ohne Kosten −20 %. Die Kosten (Spread + Ausrutscher der
+  Stop-Orders) entscheiden alles → genau das misst jetzt das Paper-Konto.
+
+**Swing RSI(2) auf SPY/IWM/DIA (2011–2026, Yahoo-Tageskurse):**
+- 7,2 %/Jahr bei 0,02 % Kosten, schlimmster Verlust −50 %, 37 Trades/Jahr,
+  68 % Treffer, Ø ~$270/Monat auf $25k. Beide Hälften (2011–18 7,6 %,
+  2019–26 6,9 %) ähnlich → stabil, aber klein.
+- Shorts bringen fast nichts (nur long: 7,3 %).
+- Auf TQQQ/SQQQ (3×-ETFs) schlechter; 20-Tage-Ausbruch verliert.
+
+**Fazit:** Zusammen im besten Fall ~$700–2.000/Monat, realistisch eher
+weniger, und möglich ist auch ein Verlust. $5.000/Monat ist nicht belegt.

@@ -1,25 +1,26 @@
 import os
 
-# Money each sleeve starts with. This is the $50,000 cap: the bot
-# never puts more than a sleeve's own (growing or shrinking) value to work,
-# even though an Alpaca paper account starts with $100,000.
-START_CAPITAL = {"aggressive": 50_000}
+# Money each bot starts with ($50,000 together; the Alpaca paper account has
+# $100,000). Each trade risks 2% of the bot's own (growing or shrinking) money
+# and may be up to 4x that money in size, using the broker's margin.
+START_CAPITAL = {"orb": 25_000, "swing": 25_000}
 
 # Trades before this date are ignored when working out each sleeve's value.
 # Set it to the day you start the bot (YYYY-MM-DD).
-START_DATE = os.environ.get("BOT_START_DATE") or "2026-12-07"
+START_DATE = os.environ.get("BOT_START_DATE") or "2026-12-08"
 
 MONTHLY_GOAL = 5_000          # what you want the whole $50k to make per month
-MIN_TRADE_PCT = 0.02          # skip adjustments smaller than 2% of the sleeve
-MIN_TRADE_USD = 50
 
-# Kill line per sleeve: if a sleeve falls this far below its own peak, the bot
-# sells it to T-bills and keeps it there. About 1.25-1.6x the worst drop it had
-# in the 2011-2026 walk-forward test (about -44%), so it only fires
-# when the strategy behaves worse than it ever did historically.
-KILL_DRAWDOWN = {"aggressive": 0.55}
+# Symbols of the old 3x trend bot (retired 2026-12-08). Any position in them
+# is sold by the afternoon run.
+RETIRED = ["SGOV", "TQQQ", "UPRO"]
 
-# To switch a killed sleeve back on, set e.g. BOT_RESUME_AGGRESSIVE=2027-03-01:
+# Kill line per bot: if a bot falls this far below its own peak, it closes its
+# trades and stops opening new ones. Worst drops in the backtests: ORB about
+# -40% (at very low costs), swing about -50%.
+KILL_DRAWDOWN = {"orb": 0.50, "swing": 0.60}
+
+# To switch a killed bot back on, set e.g. BOT_RESUME_SWING=2027-03-01:
 # its peak is then measured from that date only.
 def resume_date(sleeve):
     return os.environ.get(f"BOT_RESUME_{sleeve.upper()}") or START_DATE

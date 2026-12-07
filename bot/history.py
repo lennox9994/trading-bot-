@@ -1,8 +1,6 @@
-"""Rebuild each sleeve's daily value from Alpaca fills + daily closes,
-then check kill lines and compare paper results with the backtest."""
+"""Rebuild each bot's daily value from Alpaca fills + daily closes and check kill lines."""
 import pandas as pd
 from config import START_CAPITAL, START_DATE, KILL_DRAWDOWN, resume_date
-from sim import simulate
 from sleeves import owner_of
 from strategies import SLEEVES
 
@@ -47,13 +45,3 @@ def kill_status(name, equity, today_value):
     state = "OUT" if dd <= -lim else "WATCH" if dd <= -lim / 2 else "OK"
     return state, dd, lim
 
-
-def paper_vs_backtest(px_adj, equity):
-    """Same rules simulated over the same days, vs. what the paper account did."""
-    rows = {}
-    for n, cfg in SLEEVES.items():
-        if equity[n].empty:
-            continue
-        sim = simulate(cfg, px_adj, START_DATE, START_CAPITAL[n])
-        rows[n] = (equity[n].iloc[-1], sim.iloc[-1] if len(sim) else START_CAPITAL[n])
-    return rows

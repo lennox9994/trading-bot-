@@ -42,6 +42,19 @@ class Alpaca:
     def close_position(self, sym):
         return self._req("DELETE", PAPER_URL, f"/v2/positions/{sym}")
 
+    def open_orders(self, symbols=None):
+        p = {"status": "open", "limit": 500}
+        if symbols:
+            p["symbols"] = ",".join(symbols)
+        return self.get("/v2/orders", **p)
+
+    def cancel_order(self, oid):
+        return self._req("DELETE", PAPER_URL, f"/v2/orders/{oid}")
+
+    def last_price(self, sym):
+        d = self._req("GET", DATA_URL, f"/v2/stocks/{sym}/trades/latest", params={"feed": self.feed})
+        return float(d["trade"]["p"])
+
     def activities(self, after):
         """All FILL and DIV activities after a date, oldest first."""
         out, token = [], None
