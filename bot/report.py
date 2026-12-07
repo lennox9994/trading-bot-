@@ -15,7 +15,7 @@ def main():
     api = Alpaca()
     books = sleeve_books(api)
     start = dt.date.fromisoformat(START_DATE)
-    months = max((dt.date.today() - start).days / 30.44, 1e-9)
+    months = max((dt.date.today() - start).days / 30.44, 1.0)   # no monthly pace before one month
     total_start = sum(START_CAPITAL.values())
     total = sum(b["value"] for b in books.values())
     print(f"Paper trading since {START_DATE} ({months:.1f} months)\n")
