@@ -1,0 +1,40 @@
+name: Paper trading bot
+
+on:
+  schedule:
+    # Mon-Fri 15:15 UTC = 10:15 New York (winter) / 11:15 (summer).
+    # GitHub may start scheduled runs a few minutes late; that's fine.
+    - cron: "15 15 * * 1-5"
+    # Friday 21:30 UTC: weekly report to Telegram
+    - cron: "30 21 * * 5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "trade, dry-run, or report"
+        default: "report"
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    env:
+      ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      BOT_START_DATE: ${{ vars.BOT_START_DATE }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      BOT_RESUME_STEADY: ${{ vars.BOT_RESUME_STEADY }}
+      BOT_RESUME_AGGRESSIVE: ${{ vars.BOT_RESUME_AGGRESSIVE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Trade
+        if: (github.event_name == 'schedule' && github.event.schedule == '15 15 * * 1-5') || inputs.mode == 'trade'
+        run: python bot/run.py
+      - name: Dry run
+        if: inputs.mode == 'dry-run'
+        run: python bot/run.py --dry-run
+      - name: Report
+        run: python bot/report.py ${{ github.event.schedule == '30 21 * * 5' && '--telegram' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
