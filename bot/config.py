@@ -7,7 +7,7 @@ START_CAPITAL = {"steady": 25_000, "aggressive": 25_000}
 
 # Trades before this date are ignored when working out each sleeve's value.
 # Set it to the day you start the bot (YYYY-MM-DD).
-START_DATE = os.environ.get("BOT_START_DATE", "2026-12-07")
+START_DATE = os.environ.get("BOT_START_DATE") or "2026-12-07"
 
 MONTHLY_GOAL = 5_000          # what you want the whole $50k to make per month
 MIN_TRADE_PCT = 0.02          # skip adjustments smaller than 2% of the sleeve
