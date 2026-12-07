@@ -29,7 +29,7 @@ def is_first_trading_day_of_week(api, today):
 
 def load_prices(api, today, adjustment="all"):
     syms = sorted({s for c in SLEEVES.values() for s in c["tradeable"] + c["signal_symbols"]})
-    raw = api.daily_closes(syms, (today - dt.timedelta(days=420)).isoformat(), adjustment)
+    raw = api.daily_closes(syms, (today - dt.timedelta(days=1900)).isoformat(), adjustment)
     px = pd.DataFrame({s: pd.Series(dict(v)) for s, v in raw.items() if v}).sort_index()
     px.index = pd.to_datetime(px.index)
     return px[px.index.date < today].ffill()          # completed days only

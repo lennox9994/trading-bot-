@@ -1,57 +1,52 @@
-# Paper Trading Bot (two strategies, $50,000 budget)
+# Paper Trading Bot: 3× Nasdaq / S&P 500, learning, $50,000
 
 A fully automated trading bot for an **Alpaca paper account (fake money)**.
-It runs every US trading day with no input from you and splits $50,000 into
-two strategies, so you can compare them:
+It runs every US trading day on GitHub Actions with no input from you, and
+publishes a dashboard website with all-time P&L, today's trades and charts.
 
-| Sleeve | Money | What it trades | Rules |
-|---|---|---|---|
-| **medium** | $25,000 | QLD and SSO (2× leveraged Nasdaq-100 / S&P 500) | Holds them only while the index is above its 200-day average *and* calm; holds less when they swing hard (volatility target 30%/yr). Otherwise → T-bills (BIL). Checked daily. |
-| **aggressive** | $25,000 | TQQQ and UPRO (3× leveraged Nasdaq-100 / S&P 500) | Same rules, volatility target 40%/yr. Otherwise → T-bills (SGOV). Checked daily. |
-
-Both sleeves follow the same trend, so they tend to be in or out of the market
-at the same time. They differ in how much leverage they use.
+## Strategy
+- Trades **TQQQ** (3× Nasdaq-100) and **UPRO** (3× S&P 500) with up to $50,000.
+- Holds them only in a **calm uptrend**: the index (QQQ / SPY) is above its
+  moving average and its 20-day volatility is below a cap. Otherwise the money
+  waits in T-bills (**SGOV**).
+- **Volatility targeting:** when TQQQ/UPRO swing harder than a target, the bot
+  holds less of them.
+- **Learning:** on the first trading day of each month the bot replays the last
+  3 years with 36 combinations of (average length 150/200/250 days ×
+  volatility cap 25/30/35% × volatility target 30–60%), scores each by yearly
+  return ÷ worst drop, and uses the winner that month. It only looks at the
+  past. The dashboard shows each month's choice.
 
 ## Honest expectations
+Backtest 2011–2026 on real daily prices with costs. The learning step only ever
+saw past data (walk-forward):
 
-Backtest on real daily prices, Jan 2011 – Dec 2026, with trading costs
-(`python backtest.py`):
-
-| | Yearly return | Worst drop | Avg. per month | Months reaching +10% ($5k pace) |
+| | Yearly return | Worst drop | Avg. per month on $50k | Months reaching +10% ($5k pace) |
 |---|---|---|---|---|
-| medium ($25k) | 17.0% | −27% | ≈ $375 | 7% |
-| aggressive ($25k) | 22.6% | **−36%** | ≈ $520 | 21% |
-| both ($50k) | 20.2% | −33% | ≈ $920 | 15% |
-| just holding SPY | 13.5% | −34% | ≈ $285 | 2% |
+| **this bot** | 24.0% | **−42%** | ≈ $1,100 | 21% |
+| same rules, fixed settings | 22.6% | −36% | ≈ $1,050 | 21% |
+| just holding SPY | 13.5% | −34% | ≈ $570 | 2% |
 
-Bad years happen: e.g. 2022 medium −21%, aggressive −27%; 2026 so far −4% / −10%
-while SPY is +8% (the filters went to cash during the autumn drop).
+Bad years happen: 2011 −23%, 2018 −24%, 2022 −33%, 2026 so far −10%.
 
-Strategies that were tested and *not* used (2011–2026, same costs): the
-original ETF momentum rotation (7.2%/yr), Keller's HAA (6.8%; its paper claims
-15.9%), Antonacci's GEM (7.5%), TQQQ with a 5%/3% buffer from Reddit (26.9% but
-−66% worst drop), plain TQQQ with a 200-day filter (27.4%, −57%).
+More leverage was tested and is worse: on the Nasdaq-100 with the same trend
+filter, 5× made less than 3× (−74% worst drop), 10× lost 99%, and 20× went to
+zero in November 2011. A single −5% day wipes out a 20× position.
 
-**$5,000/month on $50,000 = 10% per month (~214% per year). Neither strategy
-has ever averaged that, and nothing legitimate reliably does.** The aggressive
-sleeve's backtest also covers an unusually strong 15 years for US tech;
-past results don't promise future ones. That's why this runs on paper first.
+**$5,000/month on $50,000 = 10% per month. The bot reached that pace in about
+one month in five, never on average.**
 
-Stress tests (see `docs/WISSEN.md`): with 3× the trading costs and with 9
-different settings the results stay in the same range, so the rules are not
-just fitted to the past. The volatility setting was chosen on 2011–2018 data
-only and then checked on 2019–2026.
+Strategies that were tested and *not* used are listed in `docs/WISSEN.md`.
 
 ## Safety features
-- **Kill line per sleeve:** if a sleeve falls 35% (medium) or 45% (aggressive)
-  below its own peak, which is worse than anything in the backtest, the bot sells it
-  to T-bills and keeps it there. Halfway there it warns you ("WATCH").
-  To switch it back on: repo variable `BOT_RESUME_MEDIUM` or
+- **Kill line:** if the bot falls 55% below its own peak, which is worse than
+  anything in the test, it sells everything to SGOV and stays there. To switch it back on, set the repo variable
   `BOT_RESUME_AGGRESSIVE` = the date to restart from.
-- **Paper vs. backtest:** the report re-runs the exact same rules over the
-  same days and shows the gap. A big gap means something is off.
-- **Telegram (optional):** a message after every trading run, an alert if a
-  run fails, and a weekly report every Friday evening.
+- **Paper vs. backtest:** the report and dashboard re-run the same rules over
+  the same days and show the gap.
+- **Telegram (optional):** a message after every trading run, an alert if a run
+  fails, and a weekly report on Fridays.
+- `bot/alpaca.py` is hard-wired to Alpaca's **paper** endpoint.
 
 ## Setup (about 15 minutes, once)
 
@@ -71,8 +66,11 @@ only and then checked on 2019–2026.
    and `TELEGRAM_CHAT_ID`.
 
 From then on it trades by itself every weekday morning (New York time).
-To see results: *Actions* → *Run workflow* → mode `report`, or open any
-day's run and look at the summary.
+6. **Dashboard website:** *Settings → General → Danger Zone → Change
+   visibility → Public* (free GitHub plans only publish public repos; the
+   repo holds no keys), then *Settings → Pages → Source: **GitHub Actions***.
+   The dashboard is then at `https://<your-user>.github.io/<repo-name>/` and
+   refreshes after every trading run and every evening after the close.
 
 ### Run it on your own computer instead
 ```bash
@@ -80,22 +78,22 @@ pip install -r requirements.txt
 export ALPACA_KEY_ID=...  ALPACA_SECRET_KEY=...  BOT_START_DATE=2026-12-08
 python bot/run.py --dry-run     # see what it would do
 python bot/run.py               # trade (run once per trading day, ~10:15 NY time)
-python bot/report.py            # profit per sleeve vs. the $5k/month goal
+python bot/report.py            # profit vs. the $5k/month goal
+python bot/dashboard.py         # writes site/index.html
 ```
 
 ## Files
-- `bot/strategies.py`: the two strategies (shared with the backtest).
-- `bot/run.py`: daily trading run. `bot/report.py`: performance report.
-- `bot/sleeves.py`: works out each sleeve's money from Alpaca's own fill
-  history, so the bot keeps no files and can run anywhere.
-- `bot/history.py`: rebuilds each sleeve's daily value, kill lines, paper vs. backtest.
-- `bot/sim.py`: the simulator shared by backtest and report. `bot/notify.py`: Telegram.
-- `.claude/skills/`: two Claude skills for testing strategies (MIT licence).
-- `bot/alpaca.py`: hard-wired to Alpaca's **paper** endpoint only.
+- `bot/strategies.py`: the strategy and the monthly learning step (shared with the backtest).
+- `bot/run.py`: daily trading run. `bot/report.py`: text report. `bot/dashboard.py` +
+  `bot/dashboard_template.html`: the dashboard website.
+- `bot/sleeves.py`, `bot/history.py`: work out the bot's money and daily value from
+  Alpaca's own fill history, so the bot keeps no files and can run anywhere.
+- `bot/sim.py`: simulator shared by backtest, report and dashboard. `bot/notify.py`: Telegram.
 - `backtest.py`, `tests/test_bot.py`: backtest, and an offline end-to-end test
-  against a simulated account.
+  against a simulated account (also builds a sample dashboard).
+- `.claude/skills/`: two Claude skills for testing strategies (MIT licence).
+- `docs/WISSEN.md`: research notes (German).
 
 ## Rules worth knowing
-- The two sleeves never share symbols, and each one only spends its own money.
-- Don't trade those ETFs by hand in the same paper account; that would mix up the books.
+- Don't trade TQQQ, UPRO or SGOV by hand in the same paper account; that would mix up the books.
 - Give it **at least 3–6 months** before judging. A single month says almost nothing.

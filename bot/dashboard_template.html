@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading-Bot Dashboard</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+  :root { --bg:#0e1117; --panel:#161b22; --line:#262c36; --text:#e6edf3; --muted:#8b949e;
+          --green:#26a69a; --red:#ef5350; --blue:#4c8dff; --amber:#f0b429; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:1200px; margin:0 auto; padding:20px 16px 60px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  h1 { font-size:22px; margin:0; }
+  h2 { font-size:16px; margin:0 0 10px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:16px; }
+  .card, .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .panel { margin-bottom:16px; }
+  .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .big { font-size:24px; font-weight:650; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .sub { font-size:13px; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums; }
+  .pos { color:var(--green); } .neg { color:var(--red); }
+  .bar { height:8px; background:#222a35; border-radius:4px; overflow:hidden; margin-top:8px; }
+  .bar > div { height:100%; }
+  .chart { height:340px; }
+  .chart.small { height:280px; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; align-items:center; }
+  .tabs button { background:#1f2630; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 12px; cursor:pointer; font:inherit; font-size:13px; }
+  .tabs button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .tabs a { margin-left:auto; color:var(--blue); font-size:13px; text-decoration:none; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin-top:8px; }
+  .legend i { display:inline-block; width:12px; height:3px; vertical-align:middle; margin-right:6px; border-radius:2px; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+  td.r, th.r { text-align:right; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; }
+  .pill.buy { background:rgba(38,166,154,.18); color:var(--green); }
+  .pill.sell { background:rgba(239,83,80,.18); color:var(--red); }
+  .pill.ok { background:rgba(38,166,154,.18); color:var(--green); }
+  .pill.watch { background:rgba(240,180,41,.18); color:var(--amber); }
+  .pill.out { background:rgba(239,83,80,.18); color:var(--red); }
+  .why { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+  .check { margin:4px 0; font-size:14px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:800px) { .two { grid-template-columns:1fr; } .chart { height:280px; } }
+  .empty { color:var(--muted); font-size:14px; padding:8px 0; }
+  .scroll { max-height:340px; overflow:auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>📈 Trading-Bot Dashboard</h1>
+      <div class="muted">Paper-Trading (Spielgeld) · 3×-Hebel Nasdaq-100 &amp; S&amp;P 500 · lernt jeden Monat neu</div>
+    </div>
+    <div class="muted" id="generated"></div>
+  </header>
+
+  <div class="grid" id="cards"></div>
+
+  <div class="panel">
+    <h2>All-Time: Bot gegen Nasdaq-100 (QQQ)</h2>
+    <div class="chart" id="equityChart"></div>
+    <div class="legend">
+      <span><i style="background:var(--blue)"></i>Bot (Paper-Konto)</span>
+      <span><i style="background:#8b949e"></i>QQQ einfach halten</span>
+      <span><i style="background:var(--amber)"></i>Gleiche Regeln im Backtest</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Heute im Detail <span class="muted" id="sessionDay"></span></h2>
+    <div class="tabs" id="intraTabs"></div>
+    <div class="chart small" id="intraChart"></div>
+    <div class="legend"><span>▲ grün = Kauf des Bots · ▼ rot = Verkauf · 5-Minuten-Kerzen, Uhrzeit New York</span></div>
+    <h2 style="margin-top:16px">Trades heute</h2>
+    <div id="todayTrades"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Warum ist der Bot gerade so positioniert?</h2>
+    <div class="why" id="why"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Chart mit allen Käufen und Verkäufen (1 Jahr)</h2>
+    <div class="tabs" id="dailyTabs"></div>
+    <div class="chart" id="dailyChart"></div>
+    <div class="legend">
+      <span><i style="background:var(--amber)"></i><span id="smaLabel">Durchschnitt</span> (Trend-Linie des Bots)</span>
+      <span>▲ K = Kauf · ▼ V = Verkauf (Beträge in der Tabelle „Alle Trades“)</span>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="panel">
+      <h2>Aktuelle Positionen</h2>
+      <div id="positions"></div>
+    </div>
+    <div class="panel">
+      <h2>Was der Bot gelernt hat</h2>
+      <div class="muted" style="margin-bottom:8px" id="learnIntro"></div>
+      <div class="scroll" id="learn"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Alle Trades</h2>
+    <div class="scroll" id="allTrades"></div>
+  </div>
+
+  <div class="muted">Hinweis: Paper-Trading mit Spielgeld. Ergebnisse aus der Vergangenheit sagen nichts Sicheres über die Zukunft. Daten: Alpaca (IEX-Kurse).</div>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const usd = (v, sign) => (sign && v > 0 ? "+" : v < 0 ? "−" : "") + "$" + Math.abs(v).toLocaleString("de-DE", {minimumFractionDigits: 0, maximumFractionDigits: 0});
+const usd2 = v => "$" + Number(v).toLocaleString("de-DE", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const pct = (v, sign) => (sign && v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toLocaleString("de-DE", {maximumFractionDigits: 1}) + " %";
+const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
+const nyTime = iso => new Date(iso).toLocaleString("de-DE", {timeZone: "America/New_York", hour: "2-digit", minute: "2-digit"});
+const deDate = d => d.split("-").reverse().join(".");
+
+const chartOpts = {
+  layout: { background: { color: "#161b22" }, textColor: "#8b949e", fontSize: 12 },
+  grid: { vertLines: { color: "#20262f" }, horzLines: { color: "#20262f" } },
+  rightPriceScale: { borderColor: "#262c36" },
+  timeScale: { borderColor: "#262c36" },
+  crosshair: { mode: 0 },
+  localization: { locale: "de-DE", priceFormatter: p => p >= 1000 ? Math.round(p).toLocaleString("de-DE") : p.toLocaleString("de-DE", {minimumFractionDigits: 2, maximumFractionDigits: 2}) },
+};
+function makeChart(el, extra) {
+  const c = LightweightCharts.createChart(el, Object.assign({}, chartOpts, extra || {}));
+  new ResizeObserver(() => c.applyOptions({ width: el.clientWidth, height: el.clientHeight })).observe(el);
+  return c;
+}
+function candles(chart) {
+  return chart.addCandlestickSeries({ upColor: "#26a69a", downColor: "#ef5350", borderVisible: false,
+                                      wickUpColor: "#26a69a", wickDownColor: "#ef5350" });
+}
+
+// ---------------------------------------------------------------- cards
+$("generated").textContent = "Stand: " + DATA.generated + (DATA.market_open ? " · Börse offen" : " · Börse geschlossen");
+const goalShare = Math.max(0, Math.min(1, DATA.per_month / DATA.goal));
+const k = DATA.kill;
+const killCls = k.state === "OUT" ? "out" : k.state === "WATCH" ? "watch" : "ok";
+const killTxt = { OK: "OK", WATCH: "Warnung", OUT: "Gestoppt" }[k.state];
+const inMarket = DATA.positions.filter(p => p.symbol !== DATA.cash_symbol && p.value > 1).map(p => p.symbol);
+const tgtMarket = Object.keys(DATA.targets).filter(s => s !== DATA.cash_symbol);
+$("cards").innerHTML = `
+  <div class="card"><div class="label">All-Time Gewinn</div>
+    <div class="big ${cls(DATA.pnl)}">${usd(DATA.pnl, true)}</div>
+    <div class="sub">${pct(DATA.pnl_pct, true)} seit ${deDate(DATA.start_date)}</div></div>
+  <div class="card"><div class="label">Heute</div>
+    <div class="big ${cls(DATA.today_pnl)}">${usd(DATA.today_pnl, true)}</div>
+    <div class="sub">${pct(DATA.today_pct, true)} · ${DATA.today_fills.length} Trades</div></div>
+  <div class="card"><div class="label">Bot-Kapital</div>
+    <div class="big">${usd(DATA.value)}</div>
+    <div class="sub">Start: ${usd(DATA.start_capital)}</div></div>
+  <div class="card"><div class="label">Tempo pro Monat</div>
+    <div class="big ${cls(DATA.per_month)}">${usd(DATA.per_month, true)}</div>
+    <div class="sub">Ziel ${usd(DATA.goal)} · ${Math.round(goalShare * 100)} % erreicht</div>
+    <div class="bar"><div style="width:${goalShare * 100}%;background:var(--green)"></div></div></div>
+  <div class="card"><div class="label">Im Markt?</div>
+    <div class="big">${inMarket.length ? inMarket.join(" + ") : "Nein, Cash"}</div>
+    <div class="sub">Nächster Plan: ${tgtMarket.length ? tgtMarket.map(s => s + " " + pct(DATA.targets[s])).join(", ") : "Cash (" + DATA.cash_symbol + ")"}</div></div>
+  <div class="card"><div class="label">Kill-Linie</div>
+    <div class="big"><span class="pill ${killCls}">${killTxt}</span></div>
+    <div class="sub">${pct(k.dd)} vom Hoch · Stopp bei −${Math.round(k.limit * 100)} %</div>
+    <div class="bar"><div style="width:${Math.min(100, -k.dd / k.limit * 100)}%;background:var(--${killCls === "ok" ? "green" : killCls === "watch" ? "amber" : "red"})"></div></div></div>`;
+
+// ---------------------------------------------------------------- equity chart
+{
+  const ch = makeChart($("equityChart"), { rightPriceScale: { borderColor: "#262c36" } });
+  const add = (data, color, width) => { if (data.length) ch.addLineSeries({ color, lineWidth: width, priceLineVisible: false, lastValueVisible: true }).setData(data); };
+  add(DATA.qqq_curve, "#8b949e", 1);
+  add(DATA.bt_curve, "#f0b429", 1);
+  add(DATA.curve, "#4c8dff", 3);
+  ch.timeScale().fitContent();
+}
+
+// ---------------------------------------------------------------- markers
+function markersFor(symbol, keyFn) {
+  const groups = {};
+  for (const f of DATA.fills.filter(f => f.symbol === symbol)) {
+    const key = keyFn(f) + "|" + f.side;
+    groups[key] = groups[key] || { time: keyFn(f), side: f.side, amount: 0 };
+    groups[key].amount += f.amount;
+  }
+  return Object.values(groups).sort((a, b) => a.time < b.time ? -1 : a.time > b.time ? 1 : 0).map(g => ({
+    time: g.time, position: g.side === "buy" ? "belowBar" : "aboveBar",
+    color: g.side === "buy" ? "#26a69a" : "#ef5350", shape: g.side === "buy" ? "arrowUp" : "arrowDown",
+    text: g.side === "buy" ? "K" : "V",
+  }));
+}
+function tabs(el, symbols, onPick, linkFn) {
+  el.innerHTML = symbols.map(s => `<button data-s="${s}">${s}</button>`).join("") +
+    `<a id="${el.id}-tv" target="_blank" rel="noopener">In TradingView öffnen ↗</a>`;
+  const pick = s => {
+    el.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.s === s));
+    $(el.id + "-tv").href = "https://www.tradingview.com/chart/?symbol=" + linkFn(s);
+    onPick(s);
+  };
+  el.querySelectorAll("button").forEach(b => b.onclick = () => pick(b.dataset.s));
+  return pick;
+}
+const exchange = s => ({ TQQQ: "NASDAQ:TQQQ", QQQ: "NASDAQ:QQQ", UPRO: "AMEX:UPRO", SPY: "AMEX:SPY" }[s] || s);
+const traded = s => DATA.fills.some(f => f.symbol === s);
+const firstSymbol = ["TQQQ", "UPRO", "QQQ", "SPY"].find(s => DATA.today_fills.some(f => f.symbol === s)) ||
+                    ["TQQQ", "UPRO", "QQQ", "SPY"].find(traded) || "TQQQ";
+
+// ---------------------------------------------------------------- intraday chart
+$("sessionDay").textContent = "(" + deDate(DATA.session_day) + ")";
+{
+  const ch = makeChart($("intraChart"), { timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#262c36" } });
+  const series = candles(ch);
+  const nyKey = f => { const t = new Date(f.time); const ny = new Date(t.toLocaleString("en-US", { timeZone: "America/New_York" }));
+                       return Math.floor(Date.UTC(ny.getFullYear(), ny.getMonth(), ny.getDate(), ny.getHours(), ny.getMinutes() - ny.getMinutes() % 5) / 1000); };
+  const pick = tabs($("intraTabs"), ["TQQQ", "UPRO", "QQQ", "SPY"], s => {
+    const bars = DATA.intraday[s] || [];
+    series.setData(bars);
+    const times = new Set(bars.map(b => b.time));
+    series.setMarkers(markersFor(s, nyKey).filter(m => m.time >= DATA.intraday[s]?.[0]?.time && times.has(m.time)));
+    ch.timeScale().fitContent();
+  }, exchange);
+  pick(firstSymbol);
+  if (!Object.values(DATA.intraday).some(b => b.length)) $("intraChart").innerHTML = '<div class="empty">Für diesen Tag gibt es noch keine Minuten-Kurse.</div>';
+}
+
+// ---------------------------------------------------------------- trades tables
+function tradeTable(list, withDate) {
+  if (!list.length) return '<div class="empty">Keine Trades.</div>';
+  return `<table><tr>${withDate ? "<th>Datum</th>" : ""}<th>Uhrzeit (NY)</th><th>Aktion</th><th>Symbol</th><th class="r">Stück</th><th class="r">Preis</th><th class="r">Betrag</th></tr>` +
+    list.map(f => `<tr>${withDate ? `<td>${deDate(f.date)}</td>` : ""}<td>${f.time.length > 10 ? nyTime(f.time) : "–"}</td>
+      <td><span class="pill ${f.side}">${f.side === "buy" ? "Kauf" : "Verkauf"}</span></td><td>${f.symbol}</td>
+      <td class="r">${f.qty.toLocaleString("de-DE")}</td><td class="r">${usd2(f.price)}</td><td class="r">${usd(f.amount)}</td></tr>`).join("") + "</table>";
+}
+$("todayTrades").innerHTML = tradeTable(DATA.today_fills, false);
+$("allTrades").innerHTML = tradeTable([...DATA.fills].reverse(), true);
+
+// ---------------------------------------------------------------- why
+$("why").innerHTML = DATA.reasons.map(r => `
+  <div class="card">
+    <div class="label">${r.lev} (3× ${r.base})</div>
+    <div class="check">${r.above ? "✅" : "❌"} ${r.base} ${usd2(r.close)} ${r.above ? "über" : "unter"} ${DATA.params.sma}-Tage-Linie (${usd2(r.avg)})</div>
+    <div class="check">${r.calm ? "✅" : "❌"} Schwankung ${pct(r.vol)} ${r.calm ? "unter" : "über"} Grenze ${pct(r.cap)}</div>
+    <div class="check">⚖️ ${r.lev} schwankt ${pct(r.lev_vol)} → ${r.on ? "Anteil " + pct(r.weight) + " (Ziel-Schwankung " + pct(r.tv) + ")" : "kein Anteil"}</div>
+    <div class="sub" style="margin-top:6px">${r.on ? "→ Bot hält " + r.lev : "→ Bot bleibt bei " + r.lev + " draußen"}</div>
+  </div>`).join("");
+
+// ---------------------------------------------------------------- daily chart
+$("smaLabel").textContent = DATA.params.sma + "-Tage-Linie";
+{
+  const ch = makeChart($("dailyChart"));
+  const series = candles(ch);
+  const sma = ch.addLineSeries({ color: "#f0b429", lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
+  const n = DATA.params.sma;
+  const pick = tabs($("dailyTabs"), ["TQQQ", "UPRO", "QQQ", "SPY"], s => {
+    const bars = DATA.candles[s] || [];
+    series.setData(bars);
+    const base = { TQQQ: "QQQ", UPRO: "SPY" }[s] || s;
+    // the trend line is drawn on the index the bot watches (QQQ / SPY)
+    if (base === s) {
+      const out = []; let sum = 0;
+      bars.forEach((b, i) => { sum += b.close; if (i >= n) sum -= bars[i - n].close; if (i >= n - 1) out.push({ time: b.time, value: sum / n }); });
+      sma.setData(out);
+    } else sma.setData([]);
+    series.setMarkers(markersFor(s, f => f.date).filter(m => bars.length && m.time >= bars[0].time));
+    ch.timeScale().fitContent();
+  }, exchange);
+  pick(["QQQ", "SPY"].includes(firstSymbol) ? firstSymbol : firstSymbol);
+}
+
+// ---------------------------------------------------------------- positions
+$("positions").innerHTML = DATA.positions.length ? `<table><tr><th>Symbol</th><th class="r">Stück</th><th class="r">Kurs</th><th class="r">Wert</th><th class="r">Heute</th><th class="r">Gesamt</th></tr>` +
+  DATA.positions.map(p => `<tr><td>${p.symbol}</td><td class="r">${p.qty.toLocaleString("de-DE")}</td><td class="r">${usd2(p.price)}</td><td class="r">${usd(p.value)}</td>
+    <td class="r ${cls(p.today)}">${usd(p.today, true)}</td><td class="r ${cls(p.unrealized)}">${usd(p.unrealized, true)}</td></tr>`).join("") + "</table>"
+  : '<div class="empty">Noch keine Positionen.</div>';
+
+// ---------------------------------------------------------------- learning
+$("learnIntro").textContent = `Jeden Monat testet der Bot ${DATA.grid_size} Einstellungen an den letzten 3 Jahren und nimmt die beste (Rendite im Verhältnis zum schlimmsten Verlust). Aktuell: ${DATA.params.sma}-Tage-Linie, Schwankungsgrenze ${pct(DATA.params.cap)}, Ziel-Schwankung ${pct(DATA.params.tv)}.`;
+$("learn").innerHTML = `<table><tr><th>Monat</th><th>Trend-Linie</th><th>Grenze</th><th>Ziel</th><th></th></tr>` +
+  [...DATA.learn].reverse().map(l => `<tr><td>${l.month.split("-").reverse().join(".")}</td><td>${l.params[0]} Tage</td><td>${pct(l.params[1])}</td><td>${pct(l.params[2])}</td>
+    <td>${l.changed ? '<span class="pill watch">geändert</span>' : ""}</td></tr>`).join("") + "</table>";
+</script>
+</body>
+</html>

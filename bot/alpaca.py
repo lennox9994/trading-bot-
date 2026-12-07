@@ -56,6 +56,23 @@ class Alpaca:
             token = page[-1]["id"]
 
     # --- market data ---------------------------------------------------
+    def bars(self, symbols, timeframe, start, end=None, adjustment="split"):
+        """{symbol: [bar dicts with t,o,h,l,c,v]}."""
+        out, token = {s: [] for s in symbols}, None
+        while True:
+            p = {"symbols": ",".join(symbols), "timeframe": timeframe, "start": start,
+                 "adjustment": adjustment, "feed": self.feed, "limit": 10000}
+            if end:
+                p["end"] = end
+            if token:
+                p["page_token"] = token
+            d = self._req("GET", DATA_URL, "/v2/stocks/bars", params=p)
+            for s, bars in (d.get("bars") or {}).items():
+                out[s] += bars
+            token = d.get("next_page_token")
+            if not token:
+                return out
+
     def daily_closes(self, symbols, start, adjustment="all"):
         """{symbol: [(date, adjusted close), ...]} of daily bars since start."""
         out, token = {s: [] for s in symbols}, None

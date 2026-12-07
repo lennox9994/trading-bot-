@@ -29,6 +29,15 @@ class FakeAlpaca:
                  "current_price": str(self.price(s))} for s, q in self.pos.items() if abs(q) > 1e-9]
     def activities(self, after): return [a for a in self.acts if a["transaction_time"][:10] >= after]
     def asset(self, s): return {"fractionable": s != "DBC"}
+    def bars(self, syms, timeframe, start, end=None, adjustment="split"):
+        if timeframe != "1Day":
+            return {s: [] for s in syms}
+        out = {}
+        for s in syms:
+            ser = self.px[s].dropna()
+            ser = ser[(ser.index >= pd.Timestamp(start[:10])) & (ser.index.date <= self.day)]
+            out[s] = [{"t": f"{d.date()}T05:00:00Z", "o": v, "h": v * 1.01, "l": v * 0.99, "c": v, "v": 0} for d, v in ser.items()]
+        return out
     def account(self): return {"equity": str(self.cash + sum(q * self.price(s) for s, q in self.pos.items()))}
     def order(self, oid): return self.last
     def _fill(self, sym, side, qty):
@@ -78,7 +87,14 @@ report.START_DATE = "2025-03-03"
 report.main()
 
 # --- kill line: a tight limit must move the aggressive sleeve fully to SGOV and keep it there
-history.KILL_DRAWDOWN.update({"aggressive": 0.02})
+# kill_status math on a synthetic curve (kill line -55%): peak 100 -> 40 is -60%
+s = pd.Series([100.0, 80.0, 60.0], index=pd.to_datetime(["2025-03-03", "2025-03-04", "2025-03-05"]))
+assert history.kill_status("aggressive", s, 40.0)[0] == "OUT"
+assert history.kill_status("aggressive", s, 70.0)[0] == "WATCH"
+assert history.kill_status("aggressive", s, 95.0)[0] == "OK"
+# run.py must liquidate to SGOV and stay there while the sleeve is OUT
+real_kill = run.kill_status
+run.kill_status = lambda *a: ("OUT", -0.6, 0.55)
 for d in [d.date() for d in px.index if d >= pd.Timestamp("2025-05-27")][:5]:
     fake.day = d
     run.main()
@@ -86,6 +102,7 @@ for d in [d.date() for d in px.index if d >= pd.Timestamp("2025-05-27")][:5]:
     assert not ({"TQQQ", "UPRO"} & held), f"killed sleeve still holds leveraged ETFs on {d}: {held}"
     assert "SGOV" in held
 print("OK: kill line moved the aggressive sleeve to SGOV and kept it there")
+run.kill_status = real_kill
 
 # --- resume: setting BOT_RESUME_AGGRESSIVE re-enables trading
 os.environ["BOT_RESUME_AGGRESSIVE"] = str(fake.day)
@@ -93,3 +110,13 @@ history.KILL_DRAWDOWN.update({"aggressive": 0.45})
 state, dd, lim = history.kill_status("aggressive", history.sleeve_equity(fake, px)["aggressive"], sleeves.sleeve_books(fake)["aggressive"]["value"])
 assert state == "OK", state
 print("OK: resume date switches the sleeve back on")
+
+# --- dashboard builds from the fake account
+import dashboard
+dashboard.Alpaca = lambda: fake
+dashboard.START_DATE = "2025-03-03"
+data = dashboard.collect(fake)
+assert data["fills"] and data["curve"] and data["candles"]["TQQQ"], "dashboard data incomplete"
+assert abs(data["value"] - sleeves.sleeve_books(fake)["aggressive"]["value"]) < 0.01
+path = dashboard.render(data, os.path.join(os.path.dirname(__file__), "..", "site"))
+print("OK: dashboard written to", path, "| fills:", len(data["fills"]), "| learn months:", len(data["learn"]))

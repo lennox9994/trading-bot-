@@ -1,74 +1,98 @@
 """Strategy logic shared by the backtest and the live bot.
 
-Each strategy takes a DataFrame of daily adjusted closes (index = dates,
-columns = symbols) and returns target weights (symbol -> fraction of that
-sleeve's money) using only data up to the last row. No look-ahead.
+One sleeve, "aggressive", with all $50,000: 3x leveraged Nasdaq-100 (TQQQ)
+and S&P 500 (UPRO) ETFs, held only in calm uptrends, otherwise T-bills (SGOV).
 
-Both sleeves use the same trend rules, with different leverage:
-  * hold a leveraged ETF only while its index is above its 200-day average
-    AND the index's 20-day volatility is below 30%/yr (calm uptrend);
-  * volatility targeting: if the leveraged ETF itself swings harder than the
-    target, hold less of it; the rest sits in T-bills.
-These rules were set on 2011-2018 data and checked on 2019-2026.
+Rules (all parameters are LEARNED, see below):
+  * hold TQQQ/UPRO only while QQQ/SPY is above its N-day average and the
+    index's 20-day volatility is below a cap;
+  * volatility targeting: if the 3x ETF swings harder than the target, hold
+    less of it; the rest stays in SGOV.
+
+Learning: on the first trading day of each month the bot replays the last
+3 years with each of 36 parameter combinations (average length x volatility
+cap x volatility target), scores each by yearly return / worst drop, and
+trades the winner for that month. It only ever looks at the past.
+Walk-forward test 2011-2026 (learning month by month, no hindsight):
+23.4%/yr, worst drop -44%; fixed default parameters: 22.8%/yr, -36%.
 """
+import itertools
+import numpy as np
 import pandas as pd
 
-INDEX_MAX_VOL = 0.30          # annualised 20-day vol cap of the index
-SMA_DAYS = 200
+PAIRS = {"TQQQ": "QQQ", "UPRO": "SPY"}      # traded ETF -> signal index
+CASH = "SGOV"
+DEFAULT = (200, 0.30, 0.40)                 # (SMA days, index vol cap, target vol)
+GRID = list(itertools.product((150, 200, 250), (0.25, 0.30, 0.35), (0.30, 0.40, 0.50, 0.60)))
+LOOKBACK_YEARS = 3
+COST = 0.001
+
+_choice_cache = {}
 
 
-def trend_targets(px: pd.DataFrame, pairs: dict, cash: str, target_vol: float) -> dict:
-    w = {}
-    for lev, base in pairs.items():
-        s = px[base].dropna()
-        up = s.iloc[-1] > s.iloc[-SMA_DAYS:].mean()
-        vol = s.pct_change().iloc[-20:].std() * (252 ** 0.5)
-        if up and vol < INDEX_MAX_VOL:
-            lev_vol = px[lev].dropna().pct_change().iloc[-20:].std() * (252 ** 0.5)
-            w[lev] = min(1.0, target_vol / lev_vol) / len(pairs)
-    rest = 1 - sum(w.values())
-    if rest > 1e-9:
-        w[cash] = rest
-    return w
+def _weights_series(px, sma, cap, tv):
+    """Daily target weights over the whole price table (vectorised)."""
+    r = px.pct_change()
+    W = {}
+    for lev, base in PAIRS.items():
+        s = px[base]
+        on = (s > s.rolling(sma).mean()) & (r[base].rolling(20).std() * 252 ** 0.5 < cap)
+        lev_vol = r[lev].rolling(20).std() * 252 ** 0.5
+        W[lev] = (np.minimum(1.0, tv / lev_vol) / len(PAIRS)).where(on, 0.0).fillna(0.0)
+    W = pd.DataFrame(W)
+    W[CASH] = 1 - W.sum(axis=1)
+    return W
 
 
-# ---------------------------------------------------------------- Sleeve 1
-# "medium": 2x leveraged Nasdaq-100 / S&P 500 ETFs, volatility target 30%/yr.
-# Backtest 2011-2026: ~17%/yr, worst drop -27%. Out of the market -> BIL.
-MEDIUM_PAIRS = {"QLD": "QQQ", "SSO": "SPY"}
-MEDIUM_CASH = "BIL"
-MEDIUM_TARGET_VOL = 0.30
+def _replay(px, params):
+    """Daily returns of one parameter set (decide at close, hold next day)."""
+    W = _weights_series(px, *params)
+    r = px[W.columns].pct_change().fillna(0)
+    turnover = W.diff().abs().sum(axis=1).shift(1).fillna(0)
+    return (W.shift(1).fillna(0) * r).sum(axis=1) - COST * turnover
 
 
-def medium_targets(px):
-    return trend_targets(px, MEDIUM_PAIRS, MEDIUM_CASH, MEDIUM_TARGET_VOL)
+def score(rets):
+    eq = (1 + rets).cumprod()
+    if len(rets) < 200 or eq.iloc[-1] <= 0:
+        return -np.inf
+    cagr = eq.iloc[-1] ** (252 / len(rets)) - 1
+    dd = -(eq / eq.cummax() - 1).min()
+    return cagr / max(dd, 0.05)
 
 
-# ---------------------------------------------------------------- Sleeve 2
-# "aggressive": 3x leveraged ETFs, volatility target 40%/yr.
-# Backtest 2011-2026: ~22.6%/yr, worst drop -36%. Out of the market -> SGOV.
-AGGR_PAIRS = {"TQQQ": "QQQ", "UPRO": "SPY"}
-AGGR_CASH = "SGOV"
-AGGR_TARGET_VOL = 0.40
+def learned_params(px):
+    """Parameters for the month of the last row, chosen on data before that month."""
+    d = px.index[-1]
+    key = (d.year, d.month)
+    if key in _choice_cache:
+        return _choice_cache[key]
+    month_start = pd.Timestamp(d.year, d.month, 1)
+    hist = px[px.index < month_start]
+    window_start = month_start - pd.DateOffset(years=LOOKBACK_YEARS)
+    need = hist[hist.index >= window_start - pd.DateOffset(days=400)]   # warm-up for averages
+    if len(need[need.index >= window_start]) < 500 or need[list(PAIRS)].iloc[0].isna().any():
+        choice = {"params": DEFAULT, "scores": {}, "note": "not enough history, using default"}
+    else:
+        scores = {p: score(_replay(need, p)[window_start:]) for p in GRID}
+        best = max(scores, key=scores.get)
+        choice = {"params": best, "scores": scores, "note": f"best of {len(GRID)} on {window_start.date()}..{(month_start - pd.Timedelta(days=1)).date()}"}
+    _choice_cache.clear() if len(_choice_cache) > 400 else None
+    _choice_cache[key] = choice
+    return choice
 
 
-def aggressive_targets(px):
-    return trend_targets(px, AGGR_PAIRS, AGGR_CASH, AGGR_TARGET_VOL)
+def aggressive_targets(px: pd.DataFrame) -> dict:
+    sma, cap, tv = learned_params(px)["params"]
+    W = _weights_series(px.iloc[-max(sma, 21) - 5:], sma, cap, tv).iloc[-1]
+    return {s: float(w) for s, w in W.items() if w > 1e-9}
 
 
-# The two sleeves never trade the same symbol, so each sleeve's money can be
-# worked out from the account's fills. The cash symbol must be listed last.
 SLEEVES = {
-    "medium": {
-        "fn": medium_targets,
-        "tradeable": list(MEDIUM_PAIRS) + [MEDIUM_CASH],
-        "signal_symbols": list(MEDIUM_PAIRS.values()) + list(MEDIUM_PAIRS),
-        "rebalance": "daily",
-    },
     "aggressive": {
         "fn": aggressive_targets,
-        "tradeable": list(AGGR_PAIRS) + [AGGR_CASH],
-        "signal_symbols": list(AGGR_PAIRS.values()) + list(AGGR_PAIRS),
+        "tradeable": list(PAIRS) + [CASH],          # cash symbol last
+        "signal_symbols": list(PAIRS.values()) + list(PAIRS),
         "rebalance": "daily",
     },
 }

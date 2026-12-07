@@ -9,7 +9,7 @@ sys.path.insert(0, "bot")
 from strategies import SLEEVES
 from sim import simulate
 
-START_CAPITAL = 25_000          # per sleeve ($50k total)
+START_CAPITAL = 25_000          # scaled x2 for the $50k total below
 MONTHLY_TARGET = 2_500          # each sleeve's half of the $5,000 goal
 COST = 0.001
 UA = {"User-Agent": "Mozilla/5.0"}
@@ -69,10 +69,10 @@ if __name__ == "__main__":
     curves["SPY buy & hold"] = spy / spy.iloc[0] * START_CAPITAL
     for n, s in curves.items():
         stats(s.dropna(), n)
-    combo = curves["medium"] + curves["aggressive"]
+    combo = curves["aggressive"] * 2
     yrs = (combo.index[-1] - combo.index[0]).days / 365.25
     cm = combo.resample("ME").last().pct_change().dropna()
-    print(f"\n=== BOTH SLEEVES TOGETHER ($50k) ===")
+    print(f"\n=== BOT WITH ALL $50k ===")
     print(f"$50k became ${combo.iloc[-1]:,.0f} | CAGR {(combo.iloc[-1]/50000)**(1/yrs)-1:.1%} | "
           f"max drawdown {(combo/combo.cummax()-1).min():.1%} | avg month ${cm.mean()*50000:,.0f} on $50k | "
           f"months >= $5k pace: {(cm >= 0.10).mean():.1%}")

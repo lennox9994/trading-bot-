@@ -77,3 +77,20 @@ Erkenntnisse:
 - Mehr Rendite gab es nur mit mehr Hebel, also auch mit tieferen Einbrüchen.
 - Gewinne von Trading-Bots auf TikTok und Instagram sind nicht überprüfbar. Laut Untersuchungen
   sind 70–93 % der Trading-Videos irreführend.
+
+## 8. Hebel und Lernen (7.12.2026)
+Nasdaq-100 mit Hebel, nur im Aufwärtstrend investiert, 2011–2026, 6 %/J Kreditzins auf geliehenes Geld:
+
+| Hebel | aus 25.000 $ | pro Jahr | schlimmster Verlust |
+|---|---|---|---|
+| 1× | 189.514 $ | 13,6 % | −19 % |
+| 3× | 755.982 $ | 23,9 % | −52 % |
+| 5× | 653.034 $ | 22,7 % | −74 % |
+| 10× | 289 $ | −24 % | −99 % |
+| 20× | 0 $ (Nov. 2011) | – | −100 % |
+
+Am meisten wurde mit etwa 3× verdient. Darüber frisst die Schwankung den Gewinn.
+
+**Automatisches Lernen** (jeden Monat beste von 36 Einstellungen aus den letzten 3 Jahren):
+23,4–24,0 %/J bei max. −42 bis −44 %, gegenüber 22,6–22,8 %/J bei −36 % mit festen Einstellungen.
+Das sind etwas mehr Rendite und tiefere Einbrüche. Auf Wunsch eingebaut.
