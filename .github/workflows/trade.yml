@@ -16,6 +16,9 @@ on:
 jobs:
   trade:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash      # = bash -eo pipefail: a failing script turns the run red
     env:
       ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
       ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
