@@ -12,7 +12,7 @@ import sys, time, math, datetime as dt, traceback
 from zoneinfo import ZoneInfo
 import pandas as pd
 from alpaca import Alpaca
-from config import RETIRED, START_DATE
+from config import RETIRED, START_DATE, ENABLED
 from history import sleeve_equity, kill_status
 from notify import telegram
 from sleeves import sleeve_books, open_trades
@@ -102,6 +102,11 @@ def orb_open(api):
     sess = session(api, today)
     if not sess:
         log("Market closed today."); return
+    if "orb" not in ENABLED:
+        held = {p["symbol"] for p in api.positions()}
+        if ORB_SYMBOL in held:
+            flatten(api, [ORB_SYMBOL], "day-trading bot paused")
+        log("Day-trading bot is paused (config.ENABLED). No trade."); return
     open_t = sess[0]
     if not DRY and not (open_t - dt.timedelta(minutes=45) <= now <= open_t + dt.timedelta(minutes=20)):
         log(f"Outside the ORB window ({now:%H:%M}); the other scheduled copy handles today."); return
@@ -196,7 +201,7 @@ def afternoon(api):
                 flatten(api, [s], why)
                 gross -= abs(pos["value"])
             continue
-        side = swing_entry(row) if state != "OUT" else 0
+        side = swing_entry(row) if state != "OUT" and "swing" in ENABLED else 0
         if not side:
             log(f"[swing] {info} -> kein Signal")
             continue

@@ -11,6 +11,11 @@ START_DATE = os.environ.get("BOT_START_DATE") or "2026-12-08"
 
 MONTHLY_GOAL = 5_000          # what you want the whole $50k to make per month
 
+# Bots that may open new trades. The day-trading bot (orb) was paused on
+# 2026-12-08 at the owner's request (only ~25% of its trades win). To switch it
+# back on, add "orb" here.
+ENABLED = {"swing"}
+
 # Symbols of the old 3x trend bot (retired 2026-12-08). Any position in them
 # is sold by the afternoon run.
 RETIRED = ["SGOV", "TQQQ", "UPRO"]

@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "bot"))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import pandas as pd
 import run, sleeves, report, history, config, dashboard
+config.ENABLED.update({"orb", "swing"})          # test both bots, even if one is paused live
 from backtest import yahoo
 from strategies import SLEEVES, ORB_SYMBOL, SWING_SYMBOLS, MAX_LEV
 
