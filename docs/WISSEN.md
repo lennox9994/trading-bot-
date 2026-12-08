@@ -124,3 +124,29 @@ höchstens 4× das Bot-Kapital, long und short):
 
 **Fazit:** Zusammen im besten Fall ~$700–2.000/Monat, realistisch eher
 weniger, und möglich ist auch ein Verlust. $5.000/Monat ist nicht belegt.
+
+## 10. Harter Test und Wechsel zu zwei Dip-Bots (8.12.2026)
+Harter Test mit echten Alpaca-Daten (`research/hard_test.py`): Entscheidung auf
+dem Kurs um 15:49, Ausführung zum echten Geld-/Briefkurs, ganze Aktien, Gebühren.
+- **ORB (Day-Trading QQQ):** +9,3 %/Jahr, schlechtester Rückgang −48 %, nur 25 %
+  Gewinn-Trades (1.965 von 2.663 Trades endeten am Stopp). Abgeschaltet.
+- **RSI(2)-Swing:** +5,1 %/Jahr, Rückgang −43 %, Leerverkäufe insgesamt im Minus.
+  Abgeschaltet.
+
+Neu ab 9.12.2026, je 50.000 $, nur long, eine Prüfung um 15:50 New York
+(`research/dip_hard.py`, 2016–2026, echte Geld-/Briefkurse 5 s nach 15:50,
+SEC/FINRA-Gebühren, 7 %/Jahr Kreditzins):
+
+| Bot | pro Jahr | 2022–26 | schlechtester Rückgang | Gewinn-Trades | schlechtester Trade |
+|---|---|---|---|---|---|
+| dip_idx: QQQ+SPY, 3 Tage gefallen, 2x, Stopp −5 % | +13,6 % | +23,1 % | −18,4 % | 91 % | −17.367 $ |
+| dip_3x: TQQQ/UPRO/SOXL/TECL, RSI(2)<20, 1x, Stopp −10 % | +25,4 % | +19,7 % | −36,6 % | 83 % | −71.521 $ |
+| beide zusammen | +20,9 % | +20,5 % | −31,0 % | | |
+
+- Verkauft wird beim ersten Schlusskurs über dem Kaufpreis, am Stopp oder nach 20 Tagen.
+- Hohe Trefferquote heißt nicht wenig Risiko: ein Verlust ist im Schnitt etwa 4x so
+  groß wie ein Gewinn (dip_idx 1.046 $ zu −4.068 $, dip_3x 2.729 $ zu −10.009 $).
+- dip_idx war 2016–2020 schwach (+2 bis +8 %/Jahr) und erst ab 2021 stark.
+  dip_3x hatte Verlustjahre 2018, 2022 und 2026 (bis 8.12.).
+- Bei rund 20 %/Jahr bringen 100.000 $ etwa 1.700 $/Monat: ein Drittel des Ziels
+  von 5.000 $.
