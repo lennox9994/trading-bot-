@@ -136,7 +136,7 @@ def run(name, symbols, rule, lev, stop, tmax):
                                    "why": "profit" if c > p["entry"] else "stop" if c < p["entry"] * (1 - stop) else "time"})
                     del pos[s]
                 continue
-            if len(series) < 3:
+            if len(series) < 5:
                 continue
             sig = (series.iloc[-1] < series.iloc[-2] < series.iloc[-3] < series.iloc[-4]) if rule == "down3" \
                 else rsi2(series).iloc[-1] < 20
