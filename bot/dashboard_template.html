@@ -55,7 +55,7 @@
   <header>
     <div>
       <h1>📈 Trading-Bot Dashboard</h1>
-      <div class="muted">Paper-Trading (Spielgeld) · 2 Bots: Day-Trading (ORB auf QQQ) &amp; Swing (RSI 2 auf SPY/IWM/DIA) · long &amp; short</div>
+      <div class="muted">Paper-Trading (Spielgeld) · 2 Dip-Bots: Nasdaq/S&amp;P (QQQ, SPY, 2×) &amp; 3×-ETFs (TQQQ, UPRO, SOXL, TECL) · je $50.000</div>
     </div>
     <div class="muted" id="generated"></div>
   </header>
@@ -70,18 +70,17 @@
   </div>
 
   <div class="panel">
-    <h2>Day-Trading heute <span class="muted" id="sessionDay"></span></h2>
-    <div class="muted" id="orbText" style="margin-bottom:10px"></div>
+    <h2>Heute im Detail <span class="muted" id="sessionDay"></span></h2>
     <div class="tabs" id="intraTabs"></div>
     <div class="chart small" id="intraChart"></div>
-    <div class="legend"><span>▲ grün = Kauf · ▼ rot = Verkauf/Leerverkauf · gestrichelt: Stop (rot) und Ziel (grün) des Day-Trades · 5-Minuten-Kerzen, Uhrzeit New York</span></div>
+    <div class="legend"><span>▲ grün = Kauf · ▼ rot = Verkauf · gestrichelt: Kaufpreis (grün = ab hier wird verkauft) und Stop (rot) · 5-Minuten-Kerzen, Uhrzeit New York</span></div>
     <h2 style="margin-top:16px">Trades heute</h2>
     <div id="todayTrades"></div>
   </div>
 
   <div class="panel">
-    <h2>Swing-Bot: Signale (Stand letzter Schlusskurs)</h2>
-    <div class="muted" id="swingIntro" style="margin-bottom:10px"></div>
+    <h2>Signale: was die Bots gerade tun und warum</h2>
+    <div class="muted" id="sigIntro" style="margin-bottom:10px"></div>
     <div class="sig" id="signals"></div>
   </div>
 
@@ -90,9 +89,7 @@
     <div class="tabs" id="dailyTabs"></div>
     <div class="chart" id="dailyChart"></div>
     <div class="legend">
-      <span><i style="background:var(--amber)"></i>200-Tage-Linie</span>
-      <span><i style="background:#b083f0"></i>5-Tage-Linie</span>
-      <span>▲ K = Kauf · ▼ V = Verkauf</span>
+            <span>▲ K = Kauf · ▼ V = Verkauf</span>
     </div>
   </div>
 
@@ -118,7 +115,7 @@ const pct = (v, sign) => (sign && v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v
 const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
 const nyTime = iso => new Date(iso).toLocaleString("de-DE", {timeZone: "America/New_York", hour: "2-digit", minute: "2-digit"});
 const deDate = d => d.split("-").reverse().join(".");
-const BOTCOL = { orb: "#4c8dff", swing: "#b083f0" };
+const BOTCOL = { dip_idx: "#4c8dff", dip_3x: "#b083f0" };
 
 const chartOpts = {
   layout: { background: { color: "#161b22" }, textColor: "#8b949e", fontSize: 12 },
@@ -205,21 +202,12 @@ function tabs(el, symbols, onPick) {
   return pick;
 }
 const SYMS = Object.keys(DATA.candles);
-const exchange = s => ({ QQQ: "NASDAQ:QQQ", SPY: "AMEX:SPY", IWM: "AMEX:IWM", DIA: "AMEX:DIA" }[s] || s);
+const exchange = s => ({ QQQ: "NASDAQ:QQQ", SPY: "AMEX:SPY", TQQQ: "NASDAQ:TQQQ", UPRO: "AMEX:UPRO", SOXL: "AMEX:SOXL", TECL: "AMEX:TECL" }[s] || s);
 const firstSymbol = SYMS.find(s => DATA.today_fills.some(f => f.symbol === s)) || "QQQ";
 
-// ---------------------------------------------------------------- ORB today
+// ---------------------------------------------------------------- intraday
 $("sessionDay").textContent = "(" + deDate(DATA.session_day) + ")";
 {
-  const o = DATA.orb, R = DATA.rules;
-  let txt = `Regel: Ist die erste 5-Minuten-Kerze (9:30–9:35) grün, kauft der Bot QQQ, ist sie rot, verkauft er leer. Stop am anderen Ende der Kerze, Ziel ${R.target_r}× das Risiko, sonst raus um 15:50. Pro Trade ${pct(R.risk)} Risiko, Position höchstens ${R.max_lev}× das Bot-Kapital.`;
-  if (o.bar) {
-    const dir = o.bar.close > o.bar.open ? "grün ↑" : o.bar.close < o.bar.open ? "rot ↓" : "flach";
-    txt += `<br><b>Erste Kerze am ${deDate(o.session_day)}: ${dir}</b> (Eröffnung ${usd2(o.bar.open)}, Hoch ${usd2(o.bar.high)}, Tief ${usd2(o.bar.low)}, Schluss ${usd2(o.bar.close)}). `;
-    txt += o.plan ? `Laut Regeln: <b>${o.plan.side > 0 ? "Long" : "Short"}</b> ab ca. ${usd2(o.plan.entry)}, Stop ${usd2(o.plan.stop)}, Ziel ${usd2(o.plan.target)}, ${o.plan.qty} Stück ≈ ${o.plan.lev.toLocaleString("de-DE", {maximumFractionDigits: 1})}× Hebel.`
-                  : "Laut Regeln: kein Trade.";
-  }
-  $("orbText").innerHTML = txt;
   const ch = makeChart($("intraChart"), { timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#262c36" } });
   const series = candles(ch);
   let lines = [];
@@ -229,9 +217,10 @@ $("sessionDay").textContent = "(" + deDate(DATA.session_day) + ")";
     const bars = DATA.intraday[s] || [];
     series.setData(bars);
     lines.forEach(l => series.removePriceLine(l)); lines = [];
-    if (s === "QQQ" && o.plan) {
-      lines.push(series.createPriceLine({ price: o.plan.stop, color: "#ef5350", lineStyle: 2, lineWidth: 1, title: "Stop" }));
-      lines.push(series.createPriceLine({ price: o.plan.target, color: "#26a69a", lineStyle: 2, lineWidth: 1, title: "Ziel" }));
+    const sg = DATA.signals.find(x => x.symbol === s);
+    if (sg && sg.trade) {
+      lines.push(series.createPriceLine({ price: sg.trade.entry, color: "#26a69a", lineStyle: 2, lineWidth: 1, title: "Kauf" }));
+      lines.push(series.createPriceLine({ price: sg.trade.stop_price, color: "#ef5350", lineStyle: 2, lineWidth: 1, title: "Stop" }));
     }
     const times = new Set(bars.map(b => b.time));
     series.setMarkers(markersFor(s, nyKey).filter(m => times.has(m.time)));
@@ -253,17 +242,20 @@ function tradeTable(list, withDate) {
 $("todayTrades").innerHTML = tradeTable(DATA.today_fills, false);
 $("allTrades").innerHTML = tradeTable([...DATA.fills].reverse(), true);
 
-// ---------------------------------------------------------------- swing signals
+// ---------------------------------------------------------------- signals
 {
-  const R = DATA.rules;
-  $("swingIntro").innerHTML = `Regel: Über der 200-Tage-Linie und RSI(2) unter ${R.rsi_low} → kaufen. Unter der 200-Tage-Linie und RSI(2) über ${R.rsi_high} → leerverkaufen. Raus, wenn der Kurs die 5-Tage-Linie kreuzt, am Stop (3× die normale Tagesschwankung) oder nach 20 Tagen. Der Bot prüft das jeden Tag um 15:50 New York.`;
+  const ruleTxt = r => r.rule === "down3" ? "3 Tage in Folge gefallen" : "RSI(2) unter 20";
+  $("sigIntro").innerHTML = Object.values(DATA.bot_rules).map(r =>
+    `<b>${r.label}</b> (${r.symbols.join(", ")}): kaufen, wenn ${ruleTxt(r)}; verkaufen beim ersten Schlusskurs über dem Kaufpreis, bei −${Math.round(r.stop * 100)} % (Stop) oder nach ${r.max_days} Handelstagen. Jedes Symbol bekommt ${(r.lev / r.symbols.length).toLocaleString("de-DE")}× das Bot-Kapital.`
+  ).join("<br>") + "<br>Geprüft und gehandelt wird jeden Handelstag um 15:50 New York.";
   $("signals").innerHTML = DATA.signals.map(s => {
-    const t = s.trade;
-    const state = t ? `${t.side > 0 ? "Long" : "Short"} seit ${deDate(t.date)} zu ${usd2(t.price)} · Stop ${usd2(t.stop)} · raus wenn ${t.side > 0 ? "über" : "unter"} ${usd2(s.sma5)}`
-                    : s.entry ? `Signal: <b>${s.entry > 0 ? "Kaufen" : "Leerverkaufen"}</b> (wird um 15:50 ausgeführt)` : "Kein Signal";
-    return `<div class="card"><div class="label">${s.symbol} · ${deDate(s.date)}</div>
-      <div class="check">${s.above ? "📈" : "📉"} ${usd2(s.close)} ${s.above ? "über" : "unter"} 200-Tage-Linie (${usd2(s.sma200)})</div>
-      <div class="check">${s.rsi < R.rsi_low ? "🟢" : s.rsi > R.rsi_high ? "🔴" : "⚪"} RSI(2): ${s.rsi.toLocaleString("de-DE")}</div>
+    const t = s.trade, r = DATA.bot_rules[s.bot];
+    const cond = s.rule === "down3" ? `${s.down_days} Tag(e) in Folge gefallen (Signal ab 3)` : `RSI(2): ${s.rsi.toLocaleString("de-DE")} (Signal unter 20)`;
+    const state = t ? `<b>Gekauft</b> am ${deDate(t.date)} zu ${usd2(t.entry)} (${t.qty.toLocaleString("de-DE")} Stück) · Tag ${t.days} von ${s.max_days}<br>Verkauf, wenn Schluss über ${usd2(t.entry)} · Stop unter ${usd2(t.stop_price)}`
+                    : s.signal ? `<b>Kauf-Signal</b> am letzten Schlusskurs` : "Kein Signal, nicht gekauft";
+    return `<div class="card" style="border-top:3px solid ${BOTCOL[s.bot]}"><div class="label">${s.symbol} · ${r.label}</div>
+      <div class="check">Schluss ${deDate(s.date)}: ${usd2(s.close)}</div>
+      <div class="check">${s.signal ? "🟢" : "⚪"} ${cond}</div>
       <div class="sub" style="margin-top:6px">${state}</div></div>`;
   }).join("") || '<div class="empty">Keine Daten.</div>';
 }
@@ -272,15 +264,13 @@ $("allTrades").innerHTML = tradeTable([...DATA.fills].reverse(), true);
 {
   const ch = makeChart($("dailyChart"));
   const series = candles(ch);
-  const sma200 = ch.addLineSeries({ color: "#f0b429", lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
-  const sma5 = ch.addLineSeries({ color: "#b083f0", lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
   const avg = (bars, n) => { const out = []; let sum = 0;
     bars.forEach((b, i) => { sum += b.close; if (i >= n) sum -= bars[i - n].close; if (i >= n - 1) out.push({ time: b.time, value: sum / n }); });
     return out; };
   const pick = tabs($("dailyTabs"), SYMS, s => {
     const bars = DATA.candles[s] || [];
     series.setData(bars);
-    sma200.setData(avg(bars, 200)); sma5.setData(avg(bars, 5));
+
     series.setMarkers(markersFor(s, f => f.date).filter(m => bars.length && m.time >= bars[0].time));
     ch.timeScale().fitContent();
   });
@@ -293,7 +283,7 @@ $("allTrades").innerHTML = tradeTable([...DATA.fills].reverse(), true);
   $("positions").innerHTML = rows.length ? `<table><tr><th>Bot</th><th>Symbol</th><th>Richtung</th><th class="r">Stück</th><th class="r">Kurs</th><th class="r">Wert</th><th class="r">Heute</th><th class="r">Gesamt</th></tr>` +
     rows.map(p => `<tr><td>${p.bot}</td><td>${p.symbol}</td><td>${p.qty < 0 ? "Short" : "Long"}</td><td class="r">${Math.abs(p.qty).toLocaleString("de-DE")}</td><td class="r">${usd2(p.price)}</td><td class="r">${usd(Math.abs(p.value))}</td>
       <td class="r ${cls(p.today)}">${usd(p.today, true)}</td><td class="r ${cls(p.unrealized)}">${usd(p.unrealized, true)}</td></tr>`).join("") + "</table>"
-    : '<div class="empty">Keine offenen Positionen (Day-Trades werden jeden Tag vor Börsenschluss geschlossen).</div>';
+    : '<div class="empty">Keine offenen Positionen: beide Bots warten auf das nächste Kaufsignal.</div>';
 }
 </script>
 </body>

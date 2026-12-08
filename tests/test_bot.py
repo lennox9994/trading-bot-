@@ -1,8 +1,7 @@
 """Offline test: runs the real bot code against a fake in-memory Alpaca account
-that uses real daily prices (intraday prices are made up from them).
-Checks both bots trade, the day trade is always closed before the close,
-bookkeeping per bot matches the account, kill lines work, the old SGOV
-position gets sold and the dashboard builds.
+that uses real daily prices. Checks both dip bots trade by their rules, a
+second run on the same day changes nothing, bookkeeping per bot matches the
+account, kill lines work, old positions get sold and the dashboard builds.
 
     python tests/test_bot.py
 """
@@ -11,9 +10,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "bot"))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import pandas as pd
 import run, sleeves, report, history, config, dashboard
-config.ENABLED.update({"orb", "swing"})          # test both bots, even if one is paused live
 from backtest import yahoo
-from strategies import SLEEVES, ORB_SYMBOL, SWING_SYMBOLS, MAX_LEV
+from strategies import SLEEVES, DIP_BOTS, dip_signal
 
 NY = run.NY
 UTC = dt.timezone.utc
@@ -55,7 +53,7 @@ class FakeAlpaca:
             out[s] = [{"t": f"{d.date()}T05:00:00Z", "o": v, "h": v * 1.01, "l": v * 0.99, "c": v, "v": 0} for d, v in c.items()]
         return out
     def positions(self):
-        return [{"symbol": s, "qty": str(q), "market_value": str(q * self.price(s)),
+        return [{"symbol": s, "qty": str(q), "market_value": str(q * self.price(s)), "avg_entry_price": str(self.cost[s] / q),
                  "current_price": str(self.price(s)), "unrealized_pl": "0"} for s, q in self.pos.items() if abs(q) > 1e-9]
     def gross(self): return sum(abs(q) * self.price(s) for s, q in self.pos.items())
     def equity(self): return self.cash + sum(q * self.price(s) for s, q in self.pos.items())
@@ -73,6 +71,8 @@ class FakeAlpaca:
         held = self.pos.get(sym, 0)
         kind = side if side == "buy" or held > 0 else "sell_short"
         self.pos[sym] = held + (qty if side == "buy" else -qty)
+        self.cost = getattr(self, "cost", {})
+        self.cost[sym] = self.cost.get(sym, 0) + qty * p if side == "buy" else 0.0
         self.cash += -qty * p if side == "buy" else qty * p
         t = self.now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         self.acts.append({"activity_type": "FILL", "symbol": sym, "side": kind, "qty": str(qty),
@@ -95,7 +95,7 @@ class FakeAlpaca:
         return self._fill(sym, "sell" if q > 0 else "buy", abs(q))
 
 
-syms = sorted({s for c in SLEEVES.values() for s in c["tradeable"]} | {"SGOV"})
+syms = sorted({s for c in SLEEVES.values() for s in c["tradeable"]} | {"SGOV", "IWM"})
 px = pd.concat([yahoo(s) for s in syms], axis=1, sort=True).ffill()
 px.index = pd.to_datetime(px.index)
 START = "2025-03-03"
@@ -110,86 +110,88 @@ run._now = lambda: fake.now
 def _sleep(s): fake.now += dt.timedelta(seconds=s)
 run._sleep = _sleep
 
-# the old bot's SGOV, bought the day before the start
+# positions of older bots, bought before the start: SGOV (retired) and QQQ (now a dip_idx symbol)
 fake.now = dt.datetime.combine(days[0] - dt.timedelta(days=3), dt.time(10, 15), NY)
 fake._fill("SGOV", "buy", 495.0)
-sgov_cost = 495.0 * fake.price("SGOV")
+fake._fill("QQQ", "buy", 10.0)
+old_cost = 495.0 * fake.price("SGOV") + 10.0 * fake.price("QQQ")
 
-def run_mode(mode, day, at, *flags):
+def run_mode(day, at, *flags):
     fake.now = dt.datetime.combine(day, at, NY)
-    sys.argv = ["run.py", mode, *flags]
+    sys.argv = ["run.py", "afternoon", *flags]
     run.main()
 
 max_lev = 0
 for d in days:
-    run_mode("orb-open", d, dt.time(9, 10))
+    run_mode(d, dt.time(11, 20))
+    assert fake.now.time() >= dt.time(15, 50), "did not wait for 15:50"
+    n = len(fake.acts)
+    run_mode(d, dt.time(15, 53))                      # a late second copy must change nothing
+    assert len(fake.acts) == n, "second run on the same day traded again"
     max_lev = max(max_lev, fake.gross() / fake.equity())
-    run_mode("afternoon", d, dt.time(15, 25))
-    assert fake.now.time() >= dt.time(15, 50), "afternoon run did not wait for 15:50"
-    assert abs(fake.pos.get(ORB_SYMBOL, 0)) < 1e-9, f"day trade still open after the close on {d}"
-    assert "SGOV" not in {p["symbol"] for p in fake.positions()}, "old SGOV position not sold"
+    held = {p["symbol"] for p in fake.positions()}
+    assert not ({"SGOV"} & held), "old SGOV position not sold"
     books = sleeves.sleeve_books(fake)
-    sw = books["swing"]
-    assert sum(abs(p["value"]) for p in sw["positions"].values()) <= MAX_LEV * sw["value"] * 1.02, "swing above 4x"
+    bi = books["dip_idx"]
+    assert sum(p["value"] for p in bi["positions"].values()) <= 2.05 * bi["value"], "dip_idx above 2x"
+    b3 = books["dip_3x"]
+    assert sum(p["value"] for p in b3["positions"].values()) <= 1.05 * b3["value"], "dip_3x above 1x"
 
-sgov_sell = next(a for a in fake.acts if a["symbol"] == "SGOV" and a["side"] == "sell")
-sgov_pnl = float(sgov_sell["qty"]) * float(sgov_sell["price"]) - sgov_cost
-acct_pnl = fake.equity() - 100_000 - sgov_pnl
-bot_pnl = sum(b["value"] for b in books.values()) - 50_000
+old_sells = [a for a in fake.acts if a["symbol"] in ("SGOV", "QQQ") and a["side"] == "sell"][:2]
+old_pnl = sum(float(a["qty"]) * float(a["price"]) for a in old_sells) - old_cost
+acct_pnl = fake.equity() - 100_000 - old_pnl
+bot_pnl = sum(b["value"] for b in books.values()) - 100_000
 assert abs(acct_pnl - bot_pnl) < 0.01, (acct_pnl, bot_pnl)
-orb_days = {a["transaction_time"][:10] for a in fake.acts if a["symbol"] == ORB_SYMBOL}
-swing_fills = [a for a in fake.acts if a["symbol"] in SWING_SYMBOLS]
-shorts = [a for a in fake.acts if a["side"] == "sell_short"]
-assert len(orb_days) > len(days) / 2, "ORB traded on too few days"
-assert swing_fills, "swing bot never traded"
-print(f"\nOK: {len(days)} days | ORB traded on {len(orb_days)} days | swing fills {len(swing_fills)} | "
-      f"short sales {len(shorts)} | max leverage of the account {max_lev:.1f}x | "
-      f"bot P&L ${bot_pnl:,.2f} == account P&L ${acct_pnl:,.2f} (without the old SGOV)")
+
+# every buy followed the rule, every sell followed an exit rule
+for name, cfg in DIP_BOTS.items():
+    buys = [a for a in fake.acts if a["symbol"] in cfg["symbols"] and a["side"] == "buy" and a["transaction_time"][:10] >= START]
+    assert buys, f"{name} never bought"
+    for a in buys:
+        d = pd.Timestamp(a["transaction_time"][:10])
+        assert dip_signal(px[a["symbol"]][px.index <= d], cfg["rule"]), f"{name} bought {a['symbol']} on {d.date()} without a signal"
+n_buys = {n: sum(1 for a in fake.acts if a["symbol"] in c["symbols"] and a["side"] == "buy") for n, c in DIP_BOTS.items()}
+print(f"\nOK: {len(days)} days | buys {n_buys} | max account leverage {max_lev:.2f}x | "
+      f"bot P&L ${bot_pnl:,.2f} == account P&L ${acct_pnl:,.2f} (without the old positions)")
 report.main()
 
-# --- kill line math (synthetic curve)
+# --- kill line math
 s = pd.Series([100.0, 80.0, 60.0], index=pd.to_datetime(["2025-03-03", "2025-03-04", "2025-03-05"]))
-lim = config.KILL_DRAWDOWN["swing"]
-assert history.kill_status("swing", s, 100 * (1 - lim) - 1)[0] == "OUT"
-assert history.kill_status("swing", s, 100 * (1 - lim / 2) - 1)[0] == "WATCH"
-assert history.kill_status("swing", s, 99.0)[0] == "OK"
+lim = config.KILL_DRAWDOWN["dip_3x"]
+assert history.kill_status("dip_3x", s, 100 * (1 - lim) - 1)[0] == "OUT"
+assert history.kill_status("dip_3x", s, 100 * (1 - lim / 2) - 1)[0] == "WATCH"
+assert history.kill_status("dip_3x", s, 99.0)[0] == "OK"
 
-# --- a killed bot closes its trades and opens no new ones
+# --- a killed bot sells everything and buys nothing
 real_kill = run.kill_status
 run.kill_status = lambda *a: ("OUT", -0.7, 0.6)
 n0 = len(fake.acts)
-for d in [d.date() for d in px.index if d > pd.Timestamp(days[-1])][:5]:
-    run_mode("orb-open", d, dt.time(9, 10))
-    run_mode("afternoon", d, dt.time(15, 25))
+for d in [d.date() for d in px.index if d > pd.Timestamp(days[-1])][:3]:
+    run_mode(d, dt.time(11, 20))
     assert not fake.positions(), f"killed bots still hold {fake.positions()}"
-assert all(a["side"] in ("sell", "buy") and a["symbol"] in SWING_SYMBOLS for a in fake.acts[n0:]), "killed bot opened trades"
-print("OK: kill line closes the trades and stops new ones")
+assert all(a["side"] == "sell" for a in fake.acts[n0:]), "killed bot bought"
+print("OK: kill line sells everything and stops new trades")
 run.kill_status = real_kill
 last_day = d
 
 # --- resume
-os.environ["BOT_RESUME_SWING"] = str(last_day)
-eq = history.sleeve_equity(fake, run.load_prices(fake, last_day + dt.timedelta(days=1)))["swing"]
-assert history.kill_status("swing", eq, sleeves.sleeve_books(fake)["swing"]["value"])[0] == "OK"
+os.environ["BOT_RESUME_DIP_3X"] = str(last_day)
+eq = history.sleeve_equity(fake, run.load_prices(fake, last_day + dt.timedelta(days=1)))["dip_3x"]
+assert history.kill_status("dip_3x", eq, sleeves.sleeve_books(fake)["dip_3x"]["value"])[0] == "OK"
 print("OK: resume date switches the bot back on")
 
-# --- late start: no day trade if GitHub starts the job after 9:50
+# --- out of window / dry run
 n0 = len(fake.acts)
 d = [d.date() for d in px.index if d > pd.Timestamp(last_day)][0]
-run_mode("orb-open", d, dt.time(9, 55))
-run_mode("orb-open", d, dt.time(8, 10))           # the winter/summer twin outside the window
-assert len(fake.acts) == n0, "traded although too late / outside the window"
-print("OK: late or out-of-window runs do nothing")
-
-# --- dry run places no orders
-run_mode("afternoon", d, dt.time(20, 0), "--dry-run")
-run_mode("orb-open", d, dt.time(20, 0), "--dry-run")
-assert len(fake.acts) == n0
-print("OK: dry run places no orders")
+run_mode(d, dt.time(9, 0))
+run_mode(d, dt.time(16, 30))
+run_mode(d, dt.time(20, 0), "--dry-run")
+assert len(fake.acts) == n0, "traded outside the window or in a dry run"
+print("OK: out-of-window and dry runs place no orders")
 
 # --- dashboard
 data = dashboard.collect(fake)
-assert data["fills"] and data["curve"] and data["candles"]["QQQ"] and len(data["signals"]) == 3
+assert data["fills"] and data["curve"] and data["candles"]["TQQQ"] and len(data["signals"]) == 6
 assert abs(data["total"]["value"] - sum(b["value"] for b in sleeves.sleeve_books(fake).values())) < 0.01
 path = dashboard.render(data, os.path.join(os.path.dirname(__file__), "..", "site"))
 print("OK: dashboard written to", path, "| fills:", len(data["fills"]))

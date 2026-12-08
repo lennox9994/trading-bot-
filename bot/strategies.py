@@ -1,16 +1,14 @@
-"""The two bots and their rules. Shared by the live code (run.py) and the
-backtests (research/), so both always use the same rules.
+"""The live bots' rules (dip buying), shared by the live code (run.py), the
+dashboard and the backtests (research/dip_hard.py).
 
-ORB  (day trading, QQQ, long + short)  - Zarattini, Barbon & Aziz (2024):
-  first 5-minute bar of the day up -> buy at 9:35 New York, down -> sell short.
-  Stop at the other end of that first bar, target 10x the risk, otherwise out
-  at 15:55. Nothing is held overnight.
-SWING (RSI(2) mean reversion, SPY/IWM/DIA, long + short) - Connors:
-  above the 200-day line and RSI(2) < 10 -> buy; below it and RSI(2) > 90 ->
-  sell short. Out when the price crosses the 5-day line, at the stop
-  (3x the average daily move from the entry) or after 20 days.
-Both size every trade so that hitting the stop costs RISK (2%) of the bot's
-money, with the position capped at MAX_LEV (4x) the bot's money.
+DIP_IDX ($50k, QQQ + SPY, 2x): buy after 3 down closes in a row.
+DIP_3X  ($50k, TQQQ/UPRO/SOXL/TECL, 1x): buy when RSI(2) is below 20.
+Both: sell at the first close above the buy price, or when the close is
+`stop` below it, or after 20 trading days. Each symbol gets lev/n of the
+bot's money. Decisions and orders at 15:50 New York.
+
+Further down: the retired day-trading (ORB) and swing (RSI 2) rules, kept for
+the research scripts.
 """
 import math
 import pandas as pd
@@ -26,12 +24,43 @@ RSI_LOW, RSI_HIGH = 10, 90
 STOP_ATR = 3.0            # stop distance in average daily moves
 MAX_HOLD_DAYS = 20        # calendar days
 
-SLEEVES = {
-    "orb":   {"label": "Day-Trading (ORB)", "tradeable": [ORB_SYMBOL]},
-    "swing": {"label": "Swing (RSI 2)",     "tradeable": SWING_SYMBOLS},
+DIP_BOTS = {
+    "dip_idx": {"label": "Dip Nasdaq/S&P (2x)", "symbols": ["QQQ", "SPY"], "rule": "down3",
+                "lev": 2.0, "stop": 0.05, "max_days": 20},
+    "dip_3x":  {"label": "Dip 3x-ETFs", "symbols": ["TQQQ", "UPRO", "SOXL", "TECL"], "rule": "rsi20",
+                "lev": 1.0, "stop": 0.10, "max_days": 20},
 }
+SLEEVES = {n: {"label": c["label"], "tradeable": c["symbols"]} for n, c in DIP_BOTS.items()}
 
 
+def dip_signal(closes, rule):
+    """closes: daily closes, last value = today's price at decision time."""
+    c = closes.dropna()
+    if len(c) < 5:
+        return False
+    if rule == "down3":
+        return bool(c.iloc[-1] < c.iloc[-2] < c.iloc[-3] < c.iloc[-4])
+    if rule == "rsi20":
+        return bool(rsi2(c).iloc[-1] < 20)
+    raise ValueError(rule)
+
+
+def dip_exit(price, entry, days_held, stop, max_days):
+    """Reason to sell, or None. days_held counts trading days after the buy day."""
+    if price > entry:
+        return "Gewinn (über Kaufpreis)"
+    if price < entry * (1 - stop):
+        return f"Stop (−{stop:.0%})"
+    if days_held >= max_days:
+        return f"Zeit ({max_days} Tage)"
+    return None
+
+
+def dip_shares(bot_value, cfg, price):
+    return math.floor(bot_value * cfg["lev"] / len(cfg["symbols"]) / price)
+
+
+# ---------------------------------------------------------------- retired bots (research only)
 def size(equity, risk_frac, gross_used=0.0):
     """Dollar size so that a stop risk_frac away costs RISK of equity, max MAX_LEV x equity."""
     if risk_frac <= 0:

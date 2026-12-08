@@ -25,9 +25,11 @@ def sleeve_equity(api, px_raw, acts=None):
                 if a["activity_type"] == "FILL":
                     q, p = float(a["qty"]), float(a["price"])
                     sell = a["side"].startswith("sell")
+                    if sell:
+                        q = min(q, qty.get(a["symbol"], 0))       # shares of an older bot don't count
                     cash += q * p if sell else -q * p
                     qty[a["symbol"]] = qty.get(a["symbol"], 0) + (-q if sell else q)
-                elif a["activity_type"] == "DIV":
+                elif a["activity_type"] == "DIV" and qty.get(a["symbol"], 0) > 1e-9:
                     cash += float(a["net_amount"])
                 i += 1
             vals[d] = cash + sum(q * px_raw.at[d, s] for s, q in qty.items()

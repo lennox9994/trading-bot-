@@ -2,23 +2,19 @@ name: Paper trading bot
 
 on:
   schedule:
-    # Times are UTC. Each job is listed twice (US summer / winter time); the
-    # copy outside its New York time window exits after a few seconds.
-    # Day trade: starts ~9:05 New York, waits for 9:35, places the trade.
-    - cron: "5 13 * * 1-5"
-    - cron: "5 14 * * 1-5"
-    # Afternoon: starts ~15:20 New York, waits until 15:50, closes the day
-    # trade and runs the swing bot. (12:20 copies: half-day sessions.)
-    - cron: "20 19 * * 1-5"
-    - cron: "20 20 * * 1-5"
+    # Times are UTC. The afternoon job starts several times (GitHub is often
+    # late); the first copy waits until 15:50 New York and trades, later
+    # copies find nothing left to do. 16:20 UTC = 11:20 NY (winter) / 12:20 (summer).
     - cron: "20 16 * * 1-5"
     - cron: "20 17 * * 1-5"
+    - cron: "20 19 * * 1-5"
+    - cron: "20 20 * * 1-5"
     # 21:30 UTC, after the close: report + dashboard (Telegram on Fridays).
     - cron: "30 21 * * 1-5"
   workflow_dispatch:
     inputs:
       mode:
-        description: "orb-open, afternoon, dry-run, or report"
+        description: "afternoon, dry-run, or report"
         default: "report"
 
 permissions:
@@ -33,7 +29,7 @@ concurrency:
 jobs:
   trade:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 330
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -46,24 +42,20 @@ jobs:
       BOT_START_DATE: ${{ vars.BOT_START_DATE }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      BOT_RESUME_ORB: ${{ vars.BOT_RESUME_ORB }}
-      BOT_RESUME_SWING: ${{ vars.BOT_RESUME_SWING }}
+      BOT_RESUME_DIP_IDX: ${{ vars.BOT_RESUME_DIP_IDX }}
+      BOT_RESUME_DIP_3X: ${{ vars.BOT_RESUME_DIP_3X }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Day trade (open)
-        if: github.event.schedule == '5 13 * * 1-5' || github.event.schedule == '5 14 * * 1-5' || inputs.mode == 'orb-open'
-        run: python bot/run.py orb-open
-      - name: Afternoon (close day trade, swing bot)
+      - name: Afternoon (dip bots)
         if: contains(github.event.schedule, '20 ') || inputs.mode == 'afternoon'
         run: python bot/run.py afternoon
       - name: Dry run
         if: inputs.mode == 'dry-run'
         run: |
-          python bot/run.py orb-open --dry-run
           python bot/run.py afternoon --dry-run
       - name: Report
         run: |

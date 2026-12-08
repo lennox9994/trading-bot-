@@ -2,8 +2,8 @@
 
     python bot/dashboard.py [out_dir]
 
-Shows both bots: all-time and today's P&L, every trade on the charts,
-today's day trade (first 5-minute bar, stop, target) and the swing signals.
+Shows both dip-buying bots: all-time and today's P&L, every trade on the
+charts, and for every symbol whether it is bought, why, and when it gets sold.
 """
 import json, os, sys, datetime as dt
 from zoneinfo import ZoneInfo
@@ -12,12 +12,11 @@ from alpaca import Alpaca
 from config import START_CAPITAL, START_DATE, MONTHLY_GOAL
 from history import sleeve_equity, kill_status, _day
 from sleeves import sleeve_books, owner_of, open_trades
-from strategies import (SLEEVES, ORB_SYMBOL, ORB_TARGET_R, SWING_SYMBOLS, RISK, MAX_LEV,
-                        orb_plan, swing_indicators, swing_entry, swing_stop, RSI_LOW, RSI_HIGH)
+from strategies import SLEEVES, DIP_BOTS, dip_signal, rsi2
 import run as runmod
 
 NY = ZoneInfo("America/New_York")
-CHART_SYMBOLS = [ORB_SYMBOL] + SWING_SYMBOLS
+CHART_SYMBOLS = [s for c in DIP_BOTS.values() for s in c["symbols"]]
 
 
 def _ny_epoch(iso):
@@ -96,48 +95,41 @@ def collect(api):
     intra = {s: [{"time": _ny_epoch(b["t"]), "open": b["o"], "high": b["h"], "low": b["l"], "close": b["c"]}
                  for b in intraday.get(s, []) if "09:30" <= dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(NY).strftime("%H:%M") < "16:00"]
              for s in CHART_SYMBOLS}
-    q = pd.Series({pd.Timestamp(c["time"]): c["close"] for c in candles.get(ORB_SYMBOL, [])})
+    q = pd.Series({pd.Timestamp(c["time"]): c["close"] for c in candles.get("QQQ", [])})
     q = q[q.index >= pd.Timestamp(START_DATE)]
     qqq_curve = [{"time": str(d.date()), "value": round(total_start * v / q.iloc[0], 2)} for d, v in q.items()] if len(q) else []
 
-    # ---- ORB: the session's first 5-minute bar and what the rules say
-    orb = {"session_day": session_day, "bar": None, "plan": None}
-    qb = intra.get(ORB_SYMBOL, [])
-    if len(qb) >= 2:
-        first, second = qb[0], qb[1]
-        orb["bar"] = {k: first[k] for k in ("open", "high", "low", "close")}
-        plan = orb_plan({"o": first["open"], "h": first["high"], "l": first["low"], "c": first["close"]},
-                        second["open"], books["orb"]["value"])
-        if plan:
-            orb["plan"] = {"side": plan["side"], "entry": second["open"], "stop": plan["stop"],
-                           "target": plan["target"], "risk": plan["risk"], "qty": plan["qty"],
-                           "lev": plan["qty"] * second["open"] / books["orb"]["value"]}
-
-    # ---- swing: indicators on the latest closes, open trades with their stops
-    trades = open_trades(acts, SWING_SYMBOLS)
+    # ---- signals: per bot and symbol, on the latest daily closes
+    trades = open_trades(acts, CHART_SYMBOLS)
     signals = []
-    for s in SWING_SYMBOLS:
-        closes = pd.Series({pd.Timestamp(c["time"]): c["close"] for c in candles.get(s, [])})
-        if len(closes) < 200:
-            continue
-        ind = swing_indicators(closes)
-        row = ind.iloc[-1]
-        sig = {"symbol": s, "date": str(ind.index[-1].date()), "close": round(row.close, 2),
-               "rsi": round(row.rsi, 1), "sma200": round(row.sma200, 2), "sma5": round(row.sma5, 2),
-               "above": bool(row.close > row.sma200), "entry": swing_entry(row), "trade": None,
-               "rsi_series": [{"time": str(d.date()), "value": round(v, 1)} for d, v in ind.rsi.iloc[-120:].items()]}
-        if s in trades:
-            t = trades[s]
-            move0 = ind["move"][ind.index <= pd.Timestamp(t["date"])].iloc[-1]
-            sig["trade"] = {"side": t["side"], "date": t["date"], "price": round(t["price"], 2),
-                            "stop": round(swing_stop(t["price"], t["side"], move0), 2)}
-        signals.append(sig)
+    for n, cfg in DIP_BOTS.items():
+        for sym in cfg["symbols"]:
+            closes = pd.Series({pd.Timestamp(c["time"]): c["close"] for c in candles.get(sym, [])})
+            if len(closes) < 10:
+                continue
+            down = 0
+            for i in range(len(closes) - 1, 0, -1):
+                if closes.iloc[i] < closes.iloc[i - 1]:
+                    down += 1
+                else:
+                    break
+            sig = {"bot": n, "symbol": sym, "date": str(closes.index[-1].date()), "close": round(float(closes.iloc[-1]), 2),
+                   "rsi": round(float(rsi2(closes).iloc[-1]), 1), "down_days": down, "rule": cfg["rule"],
+                   "signal": dip_signal(closes, cfg["rule"]), "trade": None, "stop": cfg["stop"], "max_days": cfg["max_days"]}
+            rp = raw_pos.get(sym)
+            if rp and sym in trades:
+                entry = float(rp.get("avg_entry_price") or trades[sym]["price"])
+                held = int((closes.index > pd.Timestamp(trades[sym]["date"])).sum())
+                sig["trade"] = {"date": trades[sym]["date"], "entry": round(entry, 2), "qty": float(rp["qty"]),
+                                "stop_price": round(entry * (1 - cfg["stop"]), 2), "days": held}
+            signals.append(sig)
 
     return {
         "generated": now_ny.strftime("%d.%m.%Y %H:%M") + " New York",
         "market_open": bool(clock["is_open"]),
         "start_date": START_DATE, "goal": MONTHLY_GOAL,
-        "rules": {"risk": RISK, "max_lev": MAX_LEV, "target_r": ORB_TARGET_R, "rsi_low": RSI_LOW, "rsi_high": RSI_HIGH},
+        "bot_rules": {n: {"label": c["label"], "symbols": c["symbols"], "rule": c["rule"], "lev": c["lev"],
+                          "stop": c["stop"], "max_days": c["max_days"]} for n, c in DIP_BOTS.items()},
         "total": {"start": total_start, "value": round(total_value, 2), "pnl": round(total_value - total_start, 2),
                   "pnl_pct": total_value / total_start - 1,
                   "per_month": round((total_value - total_start) / max(days / 30.44, 1.0), 2),
@@ -145,7 +137,7 @@ def collect(api):
                   "today_pct": total_value / total_prev - 1 if total_prev else 0},
         "bots": bots, "curve": _curve(total_curve), "qqq_curve": qqq_curve,
         "fills": fills, "today_fills": today_fills, "session_day": session_day,
-        "candles": candles, "intraday": intra, "orb": orb, "signals": signals,
+        "candles": candles, "intraday": intra, "signals": signals,
     }
 
 
