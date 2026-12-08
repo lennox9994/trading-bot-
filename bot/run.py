@@ -109,6 +109,10 @@ def orb_open(api):
     if not DRY and _now() > open_t + dt.timedelta(minutes=20):
         log("Too late for today's opening-range trade (GitHub started the job late). Skipping.", summary=True)
         return
+    if any(a.get("symbol") == ORB_SYMBOL and a.get("activity_type") == "FILL"
+           for a in api.activities(after=today.isoformat())
+           if (a.get("transaction_time") or "")[:10] == today.isoformat()):
+        log("Today's day trade was already placed by another run. Nothing to do."); return
     flatten(api, [ORB_SYMBOL], "left over from an earlier day")
     books = sleeve_books(api)
     if bot_state(api, "orb", books, today) == "OUT":
