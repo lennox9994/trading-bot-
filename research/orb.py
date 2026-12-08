@@ -92,5 +92,9 @@ if __name__ == "__main__":
     for cost in (0.0, 0.00005, 0.0001, 0.0002):
         COST = cost
         print(f"\n################ cost per side: {cost:.3%} of QQQ-equivalent exposure")
-        report("ORB as in the paper: risk 1% per trade, up to 4x", simulate(df, "risk1"))
-        report("ORB live rules: risk 2% per trade, up to 4x", simulate(df, "risk2"))
+        for mode, name in (("risk1", "ORB as in the paper: risk 1% per trade, up to 4x"),
+                           ("risk2", "ORB live rules: risk 2% per trade, up to 4x")):
+            t = simulate(df, mode)
+            report(name, t)
+            os.makedirs("results", exist_ok=True)
+            t.to_csv(f"results/orb_{mode}_cost{cost * 100:.3f}.csv")
