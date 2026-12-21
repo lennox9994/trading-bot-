@@ -198,3 +198,21 @@ alle 2x wie dip_idx. N steigt damit auf 804. Tor 7 mit der strengeren Streuung v
 - Der 200-Tage-Filter schadet dip_idx: +10,1 % → +3,5 %/Jahr. Die besten Dips kommen
   gerade unter dem 200-Tage-Schnitt (2011, 2020, 2022).
 - Entscheidung: dip_idx bleibt, bis das Paper-Trading etwas anderes zeigt.
+
+### Ersatz für dip_idx mit mehr Trades (21.12.2026)
+dip_idx hat seit dem Start am 9.12. keinen Trade gemacht. Vier Ersatz-Regeln mit gleichen
+Ausstiegen (`research/replacements.py`), N jetzt 808. Beträge auf 50.000 $ umgerechnet.
+
+| Regel | %/Jahr | Rückgang | Gewinn | Trades/Jahr | Tore | mit dip_3x |
+|---|---|---|---|---|---|---|
+| dip_idx heute (3 Minus-Tage) | +10,1 | −24 % | 91 % | 24 | 5/7 | +21,7 %, −44 % |
+| R1 QQQ+SPY 2x, RSI(2) < 20 | **+16,1** | −28 % | 90 % | 46 | **6/7** (nur Tor 7 nicht, DSR 0,89) | +22,6 %, −41 % |
+| R2 QQQ+SPY 2x, 2 Minus-Tage | +6,7 | −43 % | 88 % | 50 | 3/7 | +21,4 %, −45 % |
+| R3 QQQ+SPY 2x, RSI(2) < 10 | +8,0 | −28 % | 88 % | 26 | 5/7 | +21,5 %, −45 % |
+| R4 TNA/FAS/CURE 1x, RSI(2) < 20 | +10,6 | −55 % | 86 % | 72 | 3/7 | +22,1 %, −43 % |
+
+- R1 ist die einzige Regel, die besser ist als dip_idx. Sie hätte seit 9.12. zwei Trades
+  gemacht (QQQ 10.→11.12. ca. +600 $, QQQ 15.→16.12. ca. +970 $).
+- Nachteil: Korrelation 0,87 mit dip_3x, beide Bots kaufen fast immer am selben Tag.
+  Schlimmster Trade im Test −8 % des Bots (ca. −4.000 $), z. B. 16.→20.11.2026 zusammen −7.400 $.
+- Noch nicht im harten Test mit echten Alpaca-Kursen (keine Schlüssel im Container).
