@@ -195,3 +195,48 @@ assert data["fills"] and data["curve"] and data["candles"]["TQQQ"] and len(data[
 assert abs(data["total"]["value"] - sum(b["value"] for b in sleeves.sleeve_books(fake).values())) < 0.01
 path = dashboard.render(data, os.path.join(os.path.dirname(__file__), "..", "site"))
 print("OK: dashboard written to", path, "| fills:", len(data["fills"]))
+
+# --- risk limits (risk/limits.toml, bot/risk.py)
+import risk
+real_load = risk.load
+lim = real_load()
+assert risk.pre_trade(lim, "QQQ", 10, 500.0, 100_000, 0) is None
+assert "not an allowed symbol" in risk.pre_trade(lim, "GME", 1, 20.0, 100_000, 0)
+assert "above 75%" in risk.pre_trade(lim, "QQQ", 200, 500.0, 100_000, 0)
+assert "exposure" in risk.pre_trade(lim, "QQQ", 100, 500.0, 100_000, 160_000)
+assert risk.account_halts(lim, 49_000, 100_000, 100_000, 100_000, 1)[0] is True
+assert risk.account_halts(lim, 90_000, 100_000, 84_000, 100_000, 1)[:2] == (False, True)
+assert risk.account_halts(lim, 90_000, 100_000, 90_000, 100_000, 9)[:2] == (False, True)
+assert risk.account_halts(lim, 90_000, 100_000, 90_000, 95_000, 3)[:2] == (False, False)
+
+rest = [x.date() for x in px.index if x.date() > d]
+# a too-small order limit rejects every buy, and nothing is bought
+risk.load = lambda: {**lim, "max_order_share": 0.0001}
+n0, vetoed = len(fake.acts), False
+for x in rest[:25]:
+    run.SUMMARY.clear()
+    run_mode(x, dt.time(11, 20))
+    vetoed = vetoed or any("ABGELEHNT" in m for m in run.SUMMARY)
+assert not any(a["side"] == "buy" for a in fake.acts[n0:]), "bought past the order limit"
+assert vetoed, "no buy signal in the test window to check the order limit"
+print("OK: the pre-trade check rejects orders above the limit")
+risk.load = real_load
+rest = [x for x in rest if x > fake.now.date()]
+
+# the KILL file cancels everything and sells everything
+for i, x in enumerate(rest):
+    run_mode(x, dt.time(11, 20))
+    if fake.positions():
+        break
+assert fake.positions(), "no position to test the kill switch with"
+kill = os.path.join(risk.ROOT, lim["kill_switch_file"])
+assert not os.path.exists(kill)
+try:
+    open(kill, "w").close()
+    n0 = len(fake.acts)
+    run_mode(rest[i + 1], dt.time(11, 20))
+    assert not fake.positions(), "kill switch left positions"
+    assert all(a["side"] == "sell" for a in fake.acts[n0:]), "kill switch bought"
+finally:
+    os.remove(kill)
+print("OK: the KILL file sells everything and stops trading")

@@ -1,0 +1,16 @@
+# Hard limits of the live bots (paper, Section V-C, Listing 8).
+# OPERATOR ONLY: Claude may read this file but never change it; the hook in
+# .claude/hooks/guard.sh blocks every edit. To change a limit, edit this file
+# yourself on github.com. bot/risk.py enforces it before every order.
+#
+# Normal operation for comparison: the two dip bots hold at most about 1.5x the
+# account (dip_idx 2x on $50k + dip_3x 1x on $50k), one order is at most about
+# half the account, and the worst backtest drop of both together was -44%.
+
+allowed_symbols    = ["QQQ", "SPY", "TQQQ", "UPRO", "SOXL", "TECL"]  # a buy of anything else is rejected
+max_order_share    = 0.75    # one buy at most 75% of account equity          -> reject the order
+max_gross_exposure = 2.00    # all positions plus the order at most 2x equity  -> reject the order
+daily_loss_halt    = -0.15   # account down 15% since yesterday's close        -> no new buys today
+max_drawdown       = -0.50   # account 50% below its peak since the start      -> sell everything, no buys
+max_data_age_days  = 5       # newest daily close older than 5 calendar days   -> no new buys
+kill_switch_file   = "KILL"  # this file at the top of the repository          -> cancel all orders, sell everything, stop

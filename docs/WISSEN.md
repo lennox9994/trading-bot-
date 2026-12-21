@@ -217,3 +217,33 @@ Ausstiegen (`research/replacements.py`), N jetzt 808. Beträge auf 50.000 $ umge
   Schlimmster Trade im Test −8 % des Bots (ca. −4.000 $), z. B. 16.→20.11.2026 zusammen −7.400 $.
 - Noch nicht im harten Test mit echten Alpaca-Kursen (keine Schlüssel im Container).
 - **Entscheidung 21.12.2026:** dip_idx wechselt auf R1 (RSI(2) < 20), aktiv ab dem ersten Lauf nach dem Push.
+
+## 12. Die Ein-Personen-Fonds-Struktur (21.12.2026)
+Nach dem Paper "How to Build a One-Person Hedge Fund on Claude" (6 Seiten, @RohOnChain).
+Gebaut wurde die Forschungs-Ebene; die Ausführung bleibt der getestete Python-Bot auf
+GitHub Actions (Rust/FPGA aus dem Paper ist für einen Handel pro Tag überflüssig).
+
+- **Sechs Rollen** (`.claude/agents/`): Orchestrator, Alpha-Researcher (Ideen, nutzt
+  TradingAgents mit Tauric-Daten), Quant-Developer (Idee -> `strategies/H-xxxx.py`),
+  Validator (die sieben Tore), Risk-Officer, Ops-Monitor. Modelle wie im Paper:
+  Fable 5.2 für Urteile, Opus 5.5 für Code, Sonnet 5.5 / Haiku 5.5 für Kontrollen.
+- **Ablauf über Dateien:** `journal/ideas/` -> `strategies/` -> `research/check_strategy.py`
+  (Format + Blick-in-die-Zukunft-Test) -> `research/validate.py` -> `journal/H-xxxx.json`
+  -> nur bei 7/7 `registry/approved.json` -> `research/brief.py` (Morgen-Bericht).
+- **Versuchszähler N** steht im Journal (808 vor dem Journal + jeder neue Eintrag).
+- **Aufstiegs-Leiter:** Backtest -> Paper (60 Tage) -> Pilot (1-2 % Kapital) -> Skalieren.
+  Nur der Betreiber befördert (`research/promote.py`).
+- **Risiko-Grenzen** (`risk/limits.toml`, nur der Betreiber ändert sie; ein Hook blockt
+  Claude): erlaubte Symbole, max. 75 % des Kontos pro Kauf, max. 2x Gesamt-Engagement,
+  -15 % an einem Tag -> keine Käufe, -50 % vom Höchststand -> alles verkaufen, Daten älter
+  als 5 Tage -> keine Käufe. Datei `KILL` im Repository -> nächster Lauf verkauft alles.
+  `bot/risk.py` prüft jeden Kauf vor dem Senden; getestet in `tests/test_bot.py`.
+- **Zweite Meinung NautilusTrader:** dip_3x 2011-2026 mit Kauf zum Schlusskurs:
+  eigener Backtester 2.054.792 $, NautilusTrader 2.054.223 $ (0,03 % Unterschied), beide
+  1.574 Trades an denselben Tagen, 86 % Gewinn-Trades (`research/nautilus_check.py`).
+  NautilusTrader kann nicht mit Alpaca handeln (kein Adapter), daher nur zum Gegenprüfen.
+- **Erste Hypothese H-0001** (Sektor-ETF-Umkehr, die 2 schwächsten von 9 über 5 Tage):
+  +7,7 %/Jahr, Rückgang -44 %, t = 1,85 -> **abgelehnt** (Tor 4: Sharpe 0,23 auf den
+  letzten 30 %; auch Tore 5, 6, 7 nicht bestanden).
+- **Hummingbot** (installiert in der Cloud-Sitzung, Version 2.18.0): nur Krypto, kein
+  Alpaca; Binance aus der US-Cloud gesperrt (451). Nicht angebunden.

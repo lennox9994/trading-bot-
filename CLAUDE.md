@@ -37,10 +37,35 @@
 - Tested and rejected: ETF momentum rotation, HAA, GEM, QQQ/gold 200-day rule,
   TQQQ buffer, 20-day breakout. Details: `docs/WISSEN.md`.
 
+## The fund: research plane (built 2026-12-21, from the paper "How to Build a One-Person Hedge Fund on Claude")
+- Mission: find strategies that pass every gate in `.claude/skills/backtest-gates`. Paper trading first.
+- Seats in `.claude/agents/`: orchestrator, alpha-researcher, quant-developer, validator,
+  risk-officer, ops-monitor. They hand over through files, never chat:
+  `journal/ideas/<date>.md` -> `strategies/H-xxxx.py` (`research/check_strategy.py`)
+  -> `research/validate.py` -> `journal/H-xxxx.json` (+ `registry/approved.json` only if all
+  seven gates pass) -> `research/brief.py` -> `journal/briefs/<date>.json`.
+- One shared backtester: `research/backtest.py` (+ `research/gates.py`). Cross-checked by
+  NautilusTrader: `research/nautilus_check.py` gives the same result for dip_3x.
+- N for gate 7 = `research/journal.py:n_trials_to_date()` (808 before the journal + every record).
+- Hard rules:
+  - Never place a live order or change `bot/` without the operator's approval.
+  - Never edit `risk/` or any .env file (blocked by `.claude/hooks/guard.sh`); never delete `KILL`.
+  - Never promote a strategy (`research/promote.py`) unless the operator says so, naming it and the stage.
+  - Every claim cites a file in `journal/` or `docs/`, or a command's output.
+  - Adjusted prices only; name a fixed universe incl. delisted names for stock universes.
+  - Log every hypothesis, passed or failed; never test an id twice.
+- Vocabulary: "approved" = passed all seven gates (Table IV) and is in `registry/approved.json`.
+- Live safety (`bot/risk.py`, `risk/limits.toml`): every buy passes a pre-trade check; a file
+  named `KILL` at the top of the repository makes the next run sell everything and stop.
+- Tools in the cloud session (not in the repository): TradingAgents CLI (`tradingagents -p`,
+  Tauric data; key via TAURIC_API_KEY or `tradingagents key tauric`), Hummingbot (crypto only,
+  not connected to anything), NautilusTrader (pip, for `research/nautilus_check.py`).
+  `scripts/setup_research.sh` installs TradingAgents and NautilusTrader.
+
 ## How to work here
 - Before changing the strategy: backtest it (`research/dip_hard.py` via the Research workflow), split 2011-2018 vs 2019-2026, include costs, compare with the current bot.
   The `backtest-expert` skill has the checklist.
-- Run `python tests/test_bot.py` (offline, simulated account) after any change.
+- Run `python tests/test_bot.py` and `python tests/test_research.py` (offline) after any change.
 - Check real runs with `gh run list` / `gh run view <id> --log`; don't trust a
   green tick alone.
 - Record new findings in `docs/WISSEN.md` (German).

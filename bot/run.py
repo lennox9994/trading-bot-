@@ -11,6 +11,7 @@ import sys, time, datetime as dt, traceback
 from zoneinfo import ZoneInfo
 import pandas as pd
 from alpaca import Alpaca
+import risk
 from config import RETIRED, START_DATE, ENABLED
 from history import sleeve_equity, kill_status
 from notify import telegram
@@ -76,6 +77,15 @@ def close(api, sym, why):
     log(f"     -> {o['status']} {o.get('filled_qty')} @ {o.get('filled_avg_price')}")
 
 
+def flatten(api, why):
+    """Cancel every open order and sell every position (kill switch, account limit)."""
+    if not DRY:
+        for o in api.open_orders():
+            api.cancel_order(o["id"])
+    for p in api.positions():
+        close(api, p["symbol"], why)
+
+
 def afternoon(api):
     now = _now()
     today = now.date()
@@ -87,6 +97,13 @@ def afternoon(api):
         log(f"Outside the trading window ({now:%H:%M}); nothing to do."); return
     wait_until(close_t - dt.timedelta(minutes=10))
 
+    limits = risk.load()
+    if risk.killed(limits):
+        log(f"KILL SWITCH: the file {limits['kill_switch_file']} exists. Cancelling all orders and selling "
+            f"everything; no new trades until the operator deletes it.", summary=True)
+        flatten(api, "kill switch")
+        return
+
     held = {p["symbol"] for p in api.positions()}
     for s in sorted(set(RETIRED) & held):
         close(api, s, "retired bot")
@@ -95,6 +112,18 @@ def afternoon(api):
     acts = api.activities(after=START_DATE)
     books = sleeve_books(api)
     equity = sleeve_equity(api, px, acts)
+    value_now = sum(b["value"] for b in books.values())
+    both = pd.concat(list(equity.values()), axis=1).sum(axis=1) if equity else pd.Series(dtype=float)
+    acct = api.account()
+    halt_all, no_buys, halt_why = risk.account_halts(
+        limits, value_now, max([value_now] + list(both.values)), float(acct.get("equity") or 0),
+        float(acct.get("last_equity") or 0), (today - px.index[-1].date()).days)
+    if halt_all:
+        log(f"RISK LIMIT: {halt_why}. Selling everything, no new trades.", summary=True)
+        flatten(api, "risk limit")
+        return
+    if no_buys:
+        log(f"RISK LIMIT: {halt_why}. No new buys today; exits still run.", summary=True)
     for name, cfg in DIP_BOTS.items():
         book = books[name]
         state, dd, lim = kill_status(name, equity[name], book["value"])
@@ -132,12 +161,20 @@ def afternoon(api):
                 log(f"[{name}] {s} heute schon verkauft -> heute kein neuer Kauf")
                 continue
             sig = dip_signal(closes, cfg["rule"])
+            if sig and no_buys:
+                log(f"[{name}] {s} {price:.2f} -> Signal, aber Käufe gestoppt ({halt_why})", summary=True)
+                continue
             if not sig or state == "OUT" or name not in ENABLED:
                 log(f"[{name}] {s} {price:.2f} -> {'Signal, aber Bot pausiert' if sig else 'kein Signal'}")
                 continue
             qty = dip_shares(value, cfg, price)
             bp = float(api.account().get("buying_power", 0))
             qty = min(qty, int(bp * 0.98 // price))
+            gross = sum(abs(float(p.get("market_value") or 0)) for p in api.positions())
+            veto = risk.pre_trade(limits, s, qty, price, float(api.account().get("equity") or 0), gross)
+            if veto and qty >= 1:
+                log(f"[{name}] {s} {price:.2f} -> KAUF ABGELEHNT (Risiko-Grenze): {veto}", summary=True)
+                continue
             log(f"[{name}] {s} {price:.2f} -> KAUFEN {qty} (~${qty * price:,.0f})", summary=True)
             if DRY or qty < 1:
                 continue

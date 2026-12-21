@@ -1,0 +1,81 @@
+{
+ "id": "H-0001",
+ "author": "alpha-researcher",
+ "family": "mean-reversion",
+ "hypothesis": "Each day at the close, hold the 2 of the 9 SPDR sector ETFs with the worst 5-day return, 1x the bot's money split equally, until the next day's ranking.",
+ "reason": "Short-term reversal: last week's losers beat last week's winners over the next week (Lehmann 1990, QJE; Lo & MacKinlay 1990). Sector ETFs are liquid and cheap to trade.",
+ "failure_mode": "The effect is small and may be eaten by daily turnover costs; in crashes the losers keep losing (2008, 2020, 2022).",
+ "inputs": {
+  "symbols": [
+   "XLB",
+   "XLE",
+   "XLF",
+   "XLI",
+   "XLK",
+   "XLP",
+   "XLU",
+   "XLV",
+   "XLY"
+  ],
+  "data": "Yahoo daily, adjusted",
+  "period": [
+   "2011-01-03",
+   "2026-12-18"
+  ],
+  "last_bar": "2026-12-18",
+  "data_sha": "73da7dbcd21013a3",
+  "code_sha256": "a9d833ca42fa3cbe703fc8bae417dc1aea53f220a7cce7da6de110e58a02cb1e",
+  "file": "strategies/H-0001.py"
+ },
+ "stats": {
+  "cagr": 0.0772,
+  "sharpe": 0.463,
+  "t": 1.85,
+  "max_drawdown": -0.4446,
+  "trades": 2900,
+  "win_rate": 0.601,
+  "usd_per_month_on_50k": 311
+ },
+ "gates": [
+  {
+   "gate": "1 No look-ahead (next open)",
+   "value": "+11.4%/yr",
+   "pass": true
+  },
+  {
+   "gate": "2 Sample size",
+   "value": "2900 trades",
+   "pass": true
+  },
+  {
+   "gate": "3 Costs x2",
+   "value": "+5.8%/yr",
+   "pass": true
+  },
+  {
+   "gate": "4 Unseen data (last 30%)",
+   "value": "Sharpe 0.23",
+   "pass": false
+  },
+  {
+   "gate": "5 Walk-forward",
+   "value": "4/6 windows",
+   "pass": false
+  },
+  {
+   "gate": "6 Significance",
+   "value": "t = 1.85",
+   "pass": false
+  },
+  {
+   "gate": "7 Selection bias, N=809",
+   "value": "DSR 0.433",
+   "pass": false
+  }
+ ],
+ "verdict": "REJECT",
+ "failed_gate": "4 Unseen data (last 30%)",
+ "n_trials_to_date": 809,
+ "sr_var": 9.96e-05,
+ "ts": "2026-12-21T06:05:57Z"
+}

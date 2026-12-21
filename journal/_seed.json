@@ -1,0 +1,5 @@
+{
+ "n_trials_before_journal": 808,
+ "as_of": "2026-12-21",
+ "note": "Strategy variants tested in this project before the journal existed: 720 dip variants in the old grid search, the ORB/swing/trend/rotation studies, research/candidates.py (4) and research/replacements.py (4). See docs/WISSEN.md. Every new hypothesis adds one."
+}
