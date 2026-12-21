@@ -150,3 +150,31 @@ SEC/FINRA-Gebühren, 7 %/Jahr Kreditzins):
   dip_3x hatte Verlustjahre 2018, 2022 und 2026 (bis 8.12.).
 - Bei rund 20 %/Jahr bringen 100.000 $ etwa 1.700 $/Monat: ein Drittel des Ziels
   von 5.000 $.
+
+## 11. Die sieben Prüf-Tore (21.12.2026)
+Aus dem Paper "How to Build a One-Person Hedge Fund on Claude" (Tabelle IV), umgesetzt
+in `research/gates.py`, Skill `.claude/skills/backtest-gates`. Yahoo-Tagesdaten
+2011-01-03 bis 2026-12-18, Kosten 0,01 % je Seite (gemessen im harten Test), 7 % Kreditzins.
+
+Wichtig: In diesem Projekt wurden bisher rund **800 Strategie-Varianten** getestet
+(allein `grid.csv` hat 720 Dip-Varianten). Je mehr man testet, desto höher die Hürde,
+weil die beste von vielen zufälligen Strategien auch ohne echten Vorteil gut aussieht.
+
+| Tor | dip_idx (QQQ+SPY, 2x) | dip_3x (TQQQ/UPRO/SOXL/TECL, 1x) |
+|---|---|---|
+| Basis | +10,1 %/Jahr, Sharpe 0,73, Rückgang −24 %, 91 % Gewinn-Trades | +26,2 %/Jahr, Sharpe 0,89, Rückgang −47 %, 86 % Gewinn-Trades |
+| 1 Kauf erst am nächsten Morgen | +6,4 %/Jahr ✔ | +14,5 %/Jahr ✔ |
+| 2 Anzahl Trades | 382 ✔ | 1.574 ✔ |
+| 3 doppelte Kosten | +9,6 %/Jahr ✔ | +25,6 %/Jahr ✔ |
+| 4 letzte 30 % | Sharpe 1,15 ✔ | Sharpe 0,87 ✔ |
+| 5 Walk-forward | 6/6 ✔ | 6/6 ✔ |
+| 6 Signifikanz t > 3 | 2,90 ✘ | 3,56 ✔ |
+| 7 Deflated Sharpe, N=50/200/800 | 0,963 ✔ / 0,939 ✘ / 0,909 ✘ | 0,987 ✔ / 0,971 ✔ / 0,946 ✘ |
+
+- **dip_3x** besteht alles außer Tor 7 bei N=800, und das knapp (0,946 statt 0,95).
+- **dip_idx** ist schwächer belegt: t = 2,90 und bei N ≥ 200 durchgefallen.
+- **Kauf um 15:50 statt am nächsten Morgen ist entscheidend:** mit Kauf zur Eröffnung
+  fällt dip_3x von +26 % auf +15 %/Jahr, dip_idx von +10 % auf +6 %.
+- Tor 4 ist nicht wirklich "ungesehen": die Regeln wurden mit Blick auf alle Daten
+  bis 2026 gewählt. Wirklich ungesehen ist nur das Paper-Trading seit 9.12.2026.
+- Beide zusammen 2011–2026: +21,7 %/Jahr, Sharpe 0,88, t = 3,51, Rückgang −44 %.
