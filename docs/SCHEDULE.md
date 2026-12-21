@@ -3,7 +3,10 @@
 They run as Claude Code cloud scheduled tasks (claude.ai, Anthropic's cloud), each in a fresh
 session with this repository, so they work while every laptop is closed. The live bot does not
 depend on them: it runs on GitHub Actions (`.github/workflows/trade.yml`).
-They only start once the operator has said which ones to switch on.
+Switched on (2026-12-21): only the research night, as the scheduled task "Nightly fund research",
+Mon-Fri 19:10 New York, in the cloud environment `trading-bot-` (limited network: Tauric, Yahoo,
+GitHub, the dashboard, Alpaca, package registries). The other two stay off until the usage of a
+week of nights has been checked.
 
 Every session first runs `scripts/setup_research.sh`. The Tauric key reaches it as a network
 secret for api.tauric.ai (never in this repository); with a dummy `TAURIC_API_KEY=x` the proxy
@@ -11,7 +14,7 @@ puts in the real key.
 
 | UTC (New York) | Days | Seat | Job |
 |---|---|---|---|
-| 00:30 (19:30) | Tue-Sat | orchestrator | research night: ideas -> strategies -> gates -> brief, commit + push |
+| 00:10 (19:10) | Mon-Fri NY | orchestrator | research night: ideas -> strategies -> gates -> brief, commit + push |
 | 21:45 (16:45) | Mon-Fri | ops-monitor, risk-officer | after-close health and limit check, journal/ops/ |
 | 04:30 Sun (23:30 Sat) | Sun | validator | weekly re-test of registry entries |
 
