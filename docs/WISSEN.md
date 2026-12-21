@@ -178,3 +178,23 @@ weil die beste von vielen zufälligen Strategien auch ohne echten Vorteil gut au
 - Tor 4 ist nicht wirklich "ungesehen": die Regeln wurden mit Blick auf alle Daten
   bis 2026 gewählt. Wirklich ungesehen ist nur das Paper-Trading seit 9.12.2026.
 - Beide zusammen 2011–2026: +21,7 %/Jahr, Sharpe 0,88, t = 3,51, Rückgang −44 %.
+
+### Einmalige Suche für die 50.000 $ von dip_idx (21.12.2026)
+Vier Kandidaten, jeder vorher mit genau EINER Regel festgelegt (`research/candidates.py`),
+alle 2x wie dip_idx. N steigt damit auf 804. Tor 7 mit der strengeren Streuung von dip_3x.
+
+| Kandidat | %/Jahr | Rückgang | Gewinn-Trades | t | DSR N=804 | Tore |
+|---|---|---|---|---|---|---|
+| Monatswechsel (SPY+QQQ, 2 Tage vor bis 3. Tag nach Monatsende) | +4,6 | −24 % | 58 % | 1,46 | 0,29 | 3/7 |
+| Über Nacht halten (SPY+QQQ, Kauf Schluss, Verkauf Eröffnung) | +2,1 | −53 % | 54 % | 0,83 | 0,12 | 2/7, mit doppelten Kosten −7,7 % |
+| dip_idx nur über 200-Tage-Schnitt | +3,5 | −34 % | 91 % | 1,57 | 0,33 | 5/7 |
+| Trend über Anlageklassen (SPY/TLT/GLD/DBC, 12 Monate positiv) | +7,8 | −22 % | 33 % | 2,40 | 0,65 | 4/7, nur 45 Trades |
+| zum Vergleich: dip_idx heute | +10,1 | −24 % | 91 % | 2,90 | 0,91 | 5/7 |
+
+- **Keiner schlägt dip_idx.** Alle vier sind schwächer als der Bot, den sie ersetzen sollten.
+- Zusammen mit dip_3x: dip_idx +21,7 %/Jahr (Sharpe 0,88), die Kandidaten +21,1 bis +21,4 %
+  (Sharpe 0,81 bis 0,87). Geringere Korrelation (0,21 bis 0,40 statt 0,57) hilft nicht,
+  weil die Kandidaten selbst zu wenig verdienen.
+- Der 200-Tage-Filter schadet dip_idx: +10,1 % → +3,5 %/Jahr. Die besten Dips kommen
+  gerade unter dem 200-Tage-Schnitt (2011, 2020, 2022).
+- Entscheidung: dip_idx bleibt, bis das Paper-Trading etwas anderes zeigt.

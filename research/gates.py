@@ -59,14 +59,15 @@ def ohlc(sym):
 
 
 def simulate(symbols, rule, lev, stop, tmax, fill="close", cost=BASE_COST,
-             start="2011-01-01", thresh=20, ndown=3):
+             start="2011-01-01", thresh=20, ndown=3, sma=None):
     """Returns (daily equity Series, trades DataFrame)."""
     data = {s: ohlc(s) for s in symbols}
     idx = sorted(set.intersection(*[set(d.index) for d in data.values()]))
-    idx = [d for d in idx if d >= pd.Timestamp(start) - pd.Timedelta(days=60)]
+    idx = [d for d in idx if d >= pd.Timestamp(start) - pd.Timedelta(days=400)]
     C = pd.DataFrame({s: data[s].c for s in symbols}).reindex(idx)
     O = pd.DataFrame({s: data[s].o for s in symbols}).reindex(idx)
     R = pd.DataFrame({s: rsi2(C[s]) for s in symbols})
+    MA = pd.DataFrame({s: C[s].rolling(sma).mean() for s in symbols}) if sma else None
     down = pd.DataFrame({s: (C[s] < C[s].shift(1)).astype(int) for s in symbols})
     streak = down.copy()
     for s in symbols:
@@ -125,7 +126,7 @@ def simulate(symbols, rule, lev, stop, tmax, fill="close", cost=BASE_COST,
             if any(t["sym"] == s and t["out"] == d for t in trades[-len(symbols):]):
                 continue                                   # sold today: no rebuy today
             sig = (streak.at[d, s] >= ndown) if rule == "down3" else (R.at[d, s] < thresh)
-            if not sig:
+            if not sig or (MA is not None and not c > MA.at[d, s]):
                 continue
             budget = value * lev / len(symbols)
             if fill == "close":
@@ -163,12 +164,18 @@ def deflated_sharpe(r, n_trials, sr_var):
     return float(_N.cdf(z))
 
 
-def gates(name, cfg, n_trials, sr_var, start="2011-01-01"):
+def gates(name, cfg, n_trials, sr_var, start="2011-01-01", **extra):
     args = dict(symbols=cfg["symbols"], rule=cfg["rule"], lev=cfg["lev"],
-                stop=cfg["stop"], tmax=cfg["max_days"], start=start)
-    eq, tr = simulate(**args)
-    eq_open, _ = simulate(**args, fill="next_open")
-    eq_2x, _ = simulate(**args, cost=2 * BASE_COST)
+                stop=cfg["stop"], tmax=cfg["max_days"], start=start, **extra)
+    return run_gates(f"{name}: {cfg['symbols']}",
+                     lambda fill, cost: simulate(**args, fill=fill, cost=cost), n_trials, sr_var)
+
+
+def run_gates(name, run, n_trials, sr_var, open_note=None):
+    """run(fill, cost) -> (daily equity, trades with a pnl column)."""
+    eq, tr = run("close", BASE_COST)
+    eq_open, _ = run("next_open", BASE_COST)
+    eq_2x, _ = run("close", 2 * BASE_COST)
     r = eq.pct_change().dropna()
     y = (eq.index[-1] - eq.index[0]).days / 365.25
     cut = eq.index[int(len(eq) * 0.7)]
@@ -180,7 +187,7 @@ def gates(name, cfg, n_trials, sr_var, start="2011-01-01"):
     t = sr * math.sqrt(y)
     dsr = {n: deflated_sharpe(r, n, sr_var) for n in n_trials}
     rows = [
-        ("1 No look-ahead (next open)", f"{cagr(eq_open):+.1%}/yr", cagr(eq_open) > 0),
+        ("1 No look-ahead (next open)", open_note or f"{cagr(eq_open):+.1%}/yr", cagr(eq_open) > 0),
         ("2 Sample size", f"{len(tr)} trades", len(tr) >= 100),
         ("3 Costs x2", f"{cagr(eq_2x):+.1%}/yr", cagr(eq_2x) > 0),
         ("4 Unseen data (last 30%)", f"Sharpe {sharpe(hold):.2f}", sharpe(hold) >= 0.5),
@@ -188,7 +195,7 @@ def gates(name, cfg, n_trials, sr_var, start="2011-01-01"):
         ("6 Significance", f"t = {t:.2f}", t > 3.0),
     ] + [(f"7 Selection bias, N={n}", f"DSR {v:.3f}", v >= 0.95) for n, v in dsr.items()]
     dd = (eq / eq.cummax() - 1).min()
-    print(f"\n=== {name}: {cfg['symbols']}  ({eq.index[0].date()} -> {eq.index[-1].date()}, {y:.1f} years)")
+    print(f"\n=== {name}  ({eq.index[0].date()} -> {eq.index[-1].date()}, {y:.1f} years)")
     print(f"    base: {cagr(eq):+.1%}/yr, Sharpe {sr:.2f}, worst drop {dd:.1%}, "
           f"win rate {(tr.pnl > 0).mean():.0%}, {len(tr)} trades")
     print("    walk-forward windows: " + "  ".join(
