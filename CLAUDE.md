@@ -14,7 +14,7 @@
   Secrets: ALPACA_KEY_ID, ALPACA_SECRET_KEY, optional TELEGRAM_*.
 - Dashboard: GitHub Pages of this repository.
 - Since 2026-12-09 two dip bots, $50k each (`bot/strategies.py`, DIP_BOTS), long only,
-  one check at 15:50 NY: dip_idx = QQQ+SPY, buy after 3 down closes, 2x (1x per symbol),
+  one check at 15:50 NY: dip_idx = QQQ+SPY, buy at RSI(2)<20 (was 3 down closes until 2026-12-21), 2x (1x per symbol),
   stop -5%; dip_3x = TQQQ/UPRO/SOXL/TECL, buy at RSI(2)<20, 1x, stop -10%. Both sell at
   the first close above the buy price or after 20 days. Kill lines -40% / -60%.
   ORB day trading and RSI(2) swing are retired; leftover SGOV/IWM/DIA and positions
@@ -23,6 +23,8 @@
   fills (`bot/sleeves.py`, `bot/history.py`). Don't trade QQQ/SPY/TQQQ/UPRO/SOXL/TECL by hand.
 
 ## Evidence so far (backtests, costs included)
+- dip_idx switched to RSI(2)<20, decided 2026-12-21 (gates: +16%/yr, 6 of 7 gates,
+  `research/replacements.py`); not yet in the Alpaca hard test.
 - Dip bots, hard test 2016-2026 (`research/dip_hard.py`, real bid/ask at 15:50, fees,
   margin interest): dip_idx +13.6%/yr (2022-26 +23%), worst drop -18%, win 91%;
   dip_3x +25.4%/yr (2022-26 +20%), worst drop -37%, win 83%, worst trade -$71k;

@@ -1,7 +1,8 @@
 """The live bots' rules (dip buying), shared by the live code (run.py), the
 dashboard and the backtests (research/dip_hard.py).
 
-DIP_IDX ($50k, QQQ + SPY, 2x): buy after 3 down closes in a row.
+DIP_IDX ($50k, QQQ + SPY, 2x): buy when RSI(2) is below 20 (decided 2026-12-21;
+  until then: after 3 down closes in a row, see docs/WISSEN.md).
 DIP_3X  ($50k, TQQQ/UPRO/SOXL/TECL, 1x): buy when RSI(2) is below 20.
 Both: sell at the first close above the buy price, or when the close is
 `stop` below it, or after 20 trading days. Each symbol gets lev/n of the
@@ -25,7 +26,7 @@ STOP_ATR = 3.0            # stop distance in average daily moves
 MAX_HOLD_DAYS = 20        # calendar days
 
 DIP_BOTS = {
-    "dip_idx": {"label": "Dip Nasdaq/S&P (2x)", "symbols": ["QQQ", "SPY"], "rule": "down3",
+    "dip_idx": {"label": "Dip Nasdaq/S&P (2x)", "symbols": ["QQQ", "SPY"], "rule": "rsi20",
                 "lev": 2.0, "stop": 0.05, "max_days": 20},
     "dip_3x":  {"label": "Dip 3x-ETFs", "symbols": ["TQQQ", "UPRO", "SOXL", "TECL"], "rule": "rsi20",
                 "lev": 1.0, "stop": 0.10, "max_days": 20},

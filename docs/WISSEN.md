@@ -216,3 +216,4 @@ Ausstiegen (`research/replacements.py`), N jetzt 808. Beträge auf 50.000 $ umge
 - Nachteil: Korrelation 0,87 mit dip_3x, beide Bots kaufen fast immer am selben Tag.
   Schlimmster Trade im Test −8 % des Bots (ca. −4.000 $), z. B. 16.→20.11.2026 zusammen −7.400 $.
 - Noch nicht im harten Test mit echten Alpaca-Kursen (keine Schlüssel im Container).
+- **Entscheidung 21.12.2026:** dip_idx wechselt auf R1 (RSI(2) < 20), aktiv ab dem ersten Lauf nach dem Push.
