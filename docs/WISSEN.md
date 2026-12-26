@@ -247,3 +247,13 @@ GitHub Actions (Rust/FPGA aus dem Paper ist für einen Handel pro Tag überflüs
   letzten 30 %; auch Tore 5, 6, 7 nicht bestanden).
 - **Hummingbot** (installiert in der Cloud-Sitzung, Version 2.18.0): nur Krypto, kein
   Alpaca; Binance aus der US-Cloud gesperrt (451). Nicht angebunden.
+
+## 13. GitHub startet geplante Läufe stundenlang zu spät (Dezember 2026)
+- Am 22. und 23.12.2026 kamen alle vier Nachmittags-Starts erst nach 16:00 New York
+  (16:22 bis 19:33 NY, also 4 bis 5 Stunden zu spät). Der Bot schrieb "Outside the trading
+  window" und prüfte nichts. Verpasst: SOXL am 22.12. (15:50 bei 37,66, RSI(2) unter 20),
+  am 23.12. um 15:50 bei 39,38 wieder verkauft -> etwa +$600 entgangen (Yahoo 1-Minuten-Kurse).
+- Reparatur (Regeln unverändert): Starts jetzt alle 30 Minuten 15:07-20:37 UTC, plus ein
+  externer Zeitgeber (cron-job.org), der den Workflow um 15:30 New York per workflow_dispatch
+  (mode=afternoon) startet. Mehrere Läufe am selben Tag sind harmlos: heute gekauft -> halten,
+  heute verkauft -> kein neuer Kauf.

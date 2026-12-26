@@ -9,8 +9,9 @@
 - Alpaca **paper** account ($100k; the two bots manage all of it).
   `bot/alpaca.py` is hard-wired to the paper endpoint.
 - GitHub Actions (`.github/workflows/trade.yml`), each job listed at two UTC
-  times for summer/winter time: `run.py afternoon` (several starts from ~11:20 NY,
-  waits for 15:50, idempotent), report + dashboard 21:30 UTC, Telegram on Fridays.
+  times for summer/winter time: `run.py afternoon` (cron every 30 min 15:07-20:37 UTC because
+  GitHub starts schedules hours late, plus workflow_dispatch mode=afternoon from an outside
+  timer at 15:30 NY; waits for 15:50, idempotent), report + dashboard 21:30 UTC, Telegram on Fridays.
   Secrets: ALPACA_KEY_ID, ALPACA_SECRET_KEY, optional TELEGRAM_*.
 - Dashboard: GitHub Pages of this repository.
 - Since 2026-12-09 two dip bots, $50k each (`bot/strategies.py`, DIP_BOTS), long only,
