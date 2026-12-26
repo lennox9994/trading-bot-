@@ -253,7 +253,9 @@ GitHub Actions (Rust/FPGA aus dem Paper ist für einen Handel pro Tag überflüs
   (16:22 bis 19:33 NY, also 4 bis 5 Stunden zu spät). Der Bot schrieb "Outside the trading
   window" und prüfte nichts. Verpasst: SOXL am 22.12. (15:50 bei 37,66, RSI(2) unter 20),
   am 23.12. um 15:50 bei 39,38 wieder verkauft -> etwa +$600 entgangen (Yahoo 1-Minuten-Kurse).
-- Reparatur (Regeln unverändert): Starts jetzt alle 30 Minuten 15:07-20:37 UTC, plus ein
-  externer Zeitgeber (cron-job.org), der den Workflow um 15:30 New York per workflow_dispatch
-  (mode=afternoon) startet. Mehrere Läufe am selben Tag sind harmlos: heute gekauft -> halten,
-  heute verkauft -> kein neuer Kauf.
+- Reparatur (Regeln unverändert): Starts alle 30 Minuten 12:07-20:37 UTC. Vor dem Bot läuft
+  `scripts/gate.py`: im Zeitfenster (ab 5 Stunden vor Börsenschluss) geht es sofort los; etwas
+  früher wartet der Lauf; viel früher schläft er bis zu 5,5 Stunden und startet dann selbst einen
+  frischen Lauf (workflow_dispatch, GitHub erlaubt das mit GITHUB_TOKEN), weil ein Job höchstens
+  6 Stunden laufen darf. Sobald einer der 18 Starts vor 15:47 New York ankommt, wartet um 15:50 einer.
+  Mehrere Läufe am selben Tag sind harmlos: heute gekauft -> halten, heute verkauft -> kein neuer Kauf.

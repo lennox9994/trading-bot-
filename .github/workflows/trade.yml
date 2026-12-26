@@ -2,13 +2,13 @@ name: Paper trading bot
 
 on:
   schedule:
-    # Times are UTC. GitHub often starts scheduled runs hours late (Dec 22-23 2026:
-    # 4-5 hours, so the 15:50 check never ran). So the afternoon job is listed
-    # every 30 minutes, 15:07-20:37 UTC (winter 10:07-15:37 NY, summer 11:07-16:37).
-    # The first copy inside the window waits until 15:50 New York and trades;
-    # later copies find nothing left to do (bought today -> hold, sold today -> no
-    # rebuy). Main start: workflow_dispatch from an outside timer at 15:30 NY.
-    - cron: "7,37 15-20 * * 1-5"
+    # Times are UTC. GitHub often starts scheduled runs hours late (Dec 22-24 2026:
+    # 4-5 hours, so the 15:50 check never ran). So the afternoon job is listed every
+    # 30 minutes, 12:07-20:37 UTC, and scripts/gate.py decides: inside the window ->
+    # go (run.py waits for 15:50 New York); too early -> sleep, and if still more than
+    # ~5.5 h before 15:50, start a fresh copy of this workflow and stop (a job may run
+    # at most 6 h). Extra copies are harmless: bought today -> hold, sold today -> no rebuy.
+    - cron: "7,37 12-20 * * 1-5"
     # 21:30 UTC, after the close: report + dashboard (Telegram on Fridays).
     - cron: "30 21 * * 1-5"
   workflow_dispatch:
@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  actions: write     # scripts/gate.py starts a fresh run of this workflow
   pages: write
   id-token: write
 
@@ -29,7 +30,7 @@ concurrency:
 jobs:
   trade:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 355
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -50,8 +51,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Afternoon (dip bots)
+      - name: Start gate (wait, or hand over to a fresh run)
+        id: gate
         if: (github.event_name == 'schedule' && github.event.schedule != '30 21 * * 1-5') || inputs.mode == 'afternoon'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python scripts/gate.py
+      - name: Afternoon (dip bots)
+        if: steps.gate.outputs.go == 'true'
         run: python bot/run.py afternoon
       - name: Dry run
         if: inputs.mode == 'dry-run'

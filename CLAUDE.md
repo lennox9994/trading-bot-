@@ -9,9 +9,9 @@
 - Alpaca **paper** account ($100k; the two bots manage all of it).
   `bot/alpaca.py` is hard-wired to the paper endpoint.
 - GitHub Actions (`.github/workflows/trade.yml`), each job listed at two UTC
-  times for summer/winter time: `run.py afternoon` (cron every 30 min 15:07-20:37 UTC because
-  GitHub starts schedules hours late, plus workflow_dispatch mode=afternoon from an outside
-  timer at 15:30 NY; waits for 15:50, idempotent), report + dashboard 21:30 UTC, Telegram on Fridays.
+  times for summer/winter time: `run.py afternoon` (cron every 30 min 12:07-20:37 UTC because
+  GitHub starts schedules hours late; `scripts/gate.py` waits, or if it is too early hands over
+  to a fresh workflow_dispatch run, so one copy is waiting at 15:50; idempotent), report + dashboard 21:30 UTC, Telegram on Fridays.
   Secrets: ALPACA_KEY_ID, ALPACA_SECRET_KEY, optional TELEGRAM_*.
 - Dashboard: GitHub Pages of this repository.
 - Since 2026-12-09 two dip bots, $50k each (`bot/strategies.py`, DIP_BOTS), long only,
@@ -66,7 +66,7 @@
 ## How to work here
 - Before changing the strategy: backtest it (`research/dip_hard.py` via the Research workflow), split 2011-2018 vs 2019-2026, include costs, compare with the current bot.
   The `backtest-expert` skill has the checklist.
-- Run `python tests/test_bot.py` and `python tests/test_research.py` (offline) after any change.
+- Run `python tests/test_bot.py` and `python tests/test_research.py` and `python tests/test_gate.py` (offline) after any change.
 - Check real runs with `gh run list` / `gh run view <id> --log`; don't trust a
   green tick alone.
 - Record new findings in `docs/WISSEN.md` (German).
