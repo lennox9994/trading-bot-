@@ -11,6 +11,11 @@ on:
     - cron: "7,37 12-20 * * 1-5"
     # 21:30 UTC, after the close: report + dashboard (Telegram on Fridays).
     - cron: "30 21 * * 1-5"
+  # A change to .github/start-afternoon on main starts the afternoon job at once
+  # (push events are not delayed like schedules). Used to start it by hand.
+  push:
+    branches: [main]
+    paths: [".github/start-afternoon"]
   workflow_dispatch:
     inputs:
       mode:
@@ -53,7 +58,7 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Start gate (wait, or hand over to a fresh run)
         id: gate
-        if: (github.event_name == 'schedule' && github.event.schedule != '30 21 * * 1-5') || inputs.mode == 'afternoon'
+        if: (github.event_name == 'schedule' && github.event.schedule != '30 21 * * 1-5') || github.event_name == 'push' || inputs.mode == 'afternoon'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
