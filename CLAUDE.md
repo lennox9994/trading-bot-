@@ -23,6 +23,15 @@
 - The bots keep no state files: money and open trades are rebuilt from Alpaca
   fills (`bot/sleeves.py`, `bot/history.py`). Don't trade QQQ/SPY/TQQQ/UPRO/SOXL/TECL by hand.
 
+## Memebot (since 2026-12-28, separate from the Alpaca bots)
+- `memebot/`: Solana memecoin **paper** bot, no wallet, no keys, no order code. Three copied strategies, each
+  paired with a random-coin twin, plus own large-coin rules that failed their sealed test (`memebot/research/ERGEBNIS.md`).
+- `memebot.yml` runs 5.5 h, pushes its state to branch `memebot-daten` (status page = its README), then starts the
+  next run; `memebot-waechter.yml` restarts it if none is active. Only the bot writes to `memebot-daten`.
+- Pass mark, fixed before the first trade (`URTEIL` in `memebot/bot/config.py`, `memebot/bot/auswertung.py`): 200 trades and 30 days,
+  95% range above 0, secured lead over the twin, still positive without the 3 best trades. Do not move it.
+- Test: `python -m pytest -q memebot/tests` (needs `memebot/requirements.txt` and pytest).
+
 ## Evidence so far (backtests, costs included)
 - dip_idx switched to RSI(2)<20, decided 2026-12-21 (gates: +16%/yr, 6 of 7 gates,
   `research/replacements.py`); not yet in the Alpaca hard test.

@@ -259,3 +259,14 @@ GitHub Actions (Rust/FPGA aus dem Paper ist für einen Handel pro Tag überflüs
   frischen Lauf (workflow_dispatch, GitHub erlaubt das mit GITHUB_TOKEN), weil ein Job höchstens
   6 Stunden laufen darf. Sobald einer der 18 Starts vor 15:47 New York ankommt, wartet um 15:50 einer.
   Mehrere Läufe am selben Tag sind harmlos: heute gekauft -> halten, heute verkauft -> kein neuer Kauf.
+
+## 14. Memecoins: kein nachweislich profitabler Bot gefunden (Dezember 2026)
+- **Eigene Regeln** (Trend und Umsatzspitzen, 66 Memecoin-Perps, auch gelöschte, nach Gebühren und Funding):
+  2021 bis Juni 2025 +43,9 %/Jahr, Sharpe 1,23. Im versiegelten Test (Juli 2025 bis 27.12.2026, einmal geöffnet)
+  **-22,9 %**, Rückgang -49,5 % (BTC im selben Zeitraum -57,0 %). Nicht bestanden, Regeln danach nicht geändert.
+  Dieser Zeitraum ist verbraucht und taugt nicht mehr als sauberer Test. Details: `memebot/research/ERGEBNIS.md`.
+- **Stunden-Daten:** 26 Ereignis-Arten mal 5 Haltedauern, nach Kosten kein verlässlicher Vorteil (`memebot/research/hourly.py`).
+- **Live-Test mit Spielgeld** (`memebot/`): drei kopierte Strategien, jede gegen blind gekaufte Zufalls-Coins. Die Latte
+  (200 Trades, 30 Tage, gesicherter Gewinn und Vorsprung) steht seit dem Start fest. Stand: Zweig `memebot-daten`.
+- **Unverkäufliche Coins:** Haben auf der Bonding-Kurve alle verkauft, liefert Jupiter keine Route, weil der Papierkauf
+  kein SOL in die Kurve gelegt hat. Das ist kein Totalverlust; gebucht wird der Kurs minus 1,25 % Gebühr.

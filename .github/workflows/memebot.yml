@@ -1,0 +1,65 @@
+name: Memebot Papierhandel
+
+# Memecoin-Paper-Bot (Ordner memebot/). Kein Echtgeld, keine Zugangsdaten noetig.
+# Ein Job darf hoechstens 6 Stunden laufen. Deshalb laeuft der Bot 5,5 Stunden, sichert seinen
+# Stand im Zweig memebot-daten und startet selbst den naechsten Lauf. Bricht ein Lauf ab,
+# startet memebot-waechter.yml den Bot neu.
+# Ausschalten: Actions -> "Memebot Papierhandel" -> "..." -> Disable workflow, dann den laufenden Lauf abbrechen.
+on:
+  workflow_dispatch:
+    inputs:
+      minuten:
+        description: "Laufzeit in Minuten (hoechstens 330)"
+        default: "330"
+
+permissions:
+  contents: write      # Stand in den Zweig memebot-daten schreiben
+  actions: write       # naechsten Lauf starten
+
+concurrency:
+  group: memebot       # nie zwei Bots gleichzeitig; der naechste wartet
+  cancel-in-progress: false
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    defaults:
+      run:
+        shell: bash
+    env:
+      MEMEBOT_DATEN: ${{ github.workspace }}/daten
+    steps:
+      - uses: actions/checkout@v4
+      - name: Letzten Stand holen
+        uses: actions/checkout@v4
+        with:
+          ref: memebot-daten
+          path: spiegel
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r memebot/requirements.txt
+      - name: Papierhandel
+        env:
+          MINUTEN: ${{ inputs.minuten || '330' }}
+        run: |
+          test -s spiegel/zustand.json      # ohne alten Stand lieber abbrechen als still bei null anfangen
+          mkdir -p daten && cp spiegel/*.json spiegel/*.jsonl daten/
+          exec python memebot/bot/bot.py --minuten "$MINUTEN" --spiegel spiegel
+      - name: Stand sichern
+        if: always()
+        run: python memebot/bot/spiegel.py daten spiegel
+      - name: Naechsten Lauf starten
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for i in 1 2 3 4 5; do
+            zustand=$(gh api "repos/$GH_REPO/actions/workflows/memebot.yml" --jq .state) || { sleep 30; continue; }
+            if [ "$zustand" != active ]; then echo "Bot ist abgeschaltet ($zustand), kein neuer Lauf."; exit 0; fi
+            gh workflow run memebot.yml --ref main && exit 0
+            sleep 30
+          done
+          exit 1
