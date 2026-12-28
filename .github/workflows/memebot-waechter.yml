@@ -1,0 +1,25 @@
+name: Memebot Waechter
+
+# Startet den Memecoin-Paper-Bot neu, falls gerade kein Lauf aktiv ist (GitHub startet Zeitplaene oft verspaetet).
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - shell: bash
+        run: |
+          zustand=$(gh api "repos/$GH_REPO/actions/workflows/memebot.yml" --jq .state)
+          if [ "$zustand" != active ]; then echo "Bot ist abgeschaltet ($zustand)."; exit 0; fi
+          n=$(gh api "repos/$GH_REPO/actions/workflows/memebot.yml/runs?per_page=30" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [ "$n" -gt 0 ]; then echo "Bot laeuft ($n aktiv)."; else echo "Kein Lauf aktiv, starte neu."; gh workflow run memebot.yml --ref main; fi
