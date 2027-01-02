@@ -1,16 +1,16 @@
 # Keine Strategie hat bisher bestanden
 
 Spielgeld, echte Kurse. Jede Strategie startete mit 1.000 $ und setzt 25 $ je Coin. Läuft seit 28.12. 15:13.
-**Stand: 02.01. 06:09 Uhr deutscher Zeit.** Liegt das über eine Stunde zurück, steht der Bot gerade.
+**Stand: 02.01. 11:40 Uhr deutscher Zeit.** Liegt das über eine Stunde zurück, steht der Bot gerade.
 
 | Strategie | Konto | Zufall | Trades |
 |---|--:|--:|--:|
-| **Volumen-Welle** | 934,52 $ | 894,20 $ | 86 |
-| **Frisch graduiert** | 64,38 $ | 295,09 $ | 156 |
+| **Volumen-Welle** | 926,59 $ | 886,25 $ | 88 |
+| **Frisch graduiert** | 62,43 $ | 299,34 $ | 158 |
 | **Vor dem Bonding** | 23,62 $ | 675,15 $ | 381 |
 
-- **Volumen-Welle: Verliert.** Die ganze 95-%-Spanne liegt im Minus. Im Schnitt −3,0 % je Trade, 95-%-Spanne: −5,0 % bis −1,1 %.
-- **Frisch graduiert: Verliert.** Die ganze 95-%-Spanne liegt im Minus. Im Schnitt −24,3 % je Trade, 95-%-Spanne: −34,4 % bis −13,8 %.
+- **Volumen-Welle: Verliert.** Die ganze 95-%-Spanne liegt im Minus. Im Schnitt −3,4 % je Trade, 95-%-Spanne: −5,4 % bis −1,4 %.
+- **Frisch graduiert: Verliert.** Die ganze 95-%-Spanne liegt im Minus. Im Schnitt −24,5 % je Trade, 95-%-Spanne: −34,5 % bis −13,8 %.
 - **Vor dem Bonding: Verliert.** Die ganze 95-%-Spanne liegt im Minus. Im Schnitt −10,2 % je Trade, 95-%-Spanne: −15,6 % bis −4,4 %.
 
 „Zufall“ kauft zur selben Zeit blind einen anderen Coin und verkauft nach denselben Regeln. Bestanden ist eine Strategie erst nach 200 Trades und 30 Tagen, wenn Gewinn und Vorsprung vor dem Zufall gesichert sind und das Plus auch ohne die 3 besten Trades bleibt.
@@ -19,11 +19,11 @@ Spielgeld, echte Kurse. Jede Strategie startete mit 1.000 $ und setzt 25 $ je Co
 
 **Volumen-Welle**
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="bilder/welle-dunkel.svg"><img src="bilder/welle-hell.svg" width="420" alt="Kontoverlauf Volumen-Welle: 934,52 $, Zufall 894,20 $"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="bilder/welle-dunkel.svg"><img src="bilder/welle-hell.svg" width="420" alt="Kontoverlauf Volumen-Welle: 926,59 $, Zufall 886,25 $"></picture>
 
 **Frisch graduiert**
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="bilder/frisch-dunkel.svg"><img src="bilder/frisch-hell.svg" width="420" alt="Kontoverlauf Frisch graduiert: 64,38 $, Zufall 295,09 $"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="bilder/frisch-dunkel.svg"><img src="bilder/frisch-hell.svg" width="420" alt="Kontoverlauf Frisch graduiert: 62,43 $, Zufall 299,34 $"></picture>
 
 **Vor dem Bonding**
 
@@ -31,14 +31,21 @@ Spielgeld, echte Kurse. Jede Strategie startete mit 1.000 $ und setzt 25 $ je Co
 
 **Große Memecoins**
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="bilder/gross-dunkel.svg"><img src="bilder/gross-hell.svg" width="420" alt="Kontoverlauf Große Memecoins: 988,63 $, BTC 966,29 $"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="bilder/gross-dunkel.svg"><img src="bilder/gross-hell.svg" width="420" alt="Kontoverlauf Große Memecoins: 988,63 $, BTC 969,23 $"></picture>
 
 Die großen Memecoins folgen eigenen Regeln, die den Rückblick (Juli 2025 bis Dezember 2026) mit −22,9 % nicht bestanden haben. Sie laufen nur zur Beobachtung mit. Marktampel: rot, kein Bestand. Bestand: keiner.
 
-## Abgeschlossene Trades (1222, davon 599 Zufall)
+## Abgeschlossene Trades (1229, davon 602 Zufall)
 
 | Coin | Strategie | Verkauft | Grund | Gewinn |
 |---|---|---|---|--:|
+| [<code>FOLIO</code>](https://dexscreener.com/solana/8tSTa8psunoU8VKRxh37kLcDWNTJFCQ1fohPqZRPpump) | Zufall zu Frisch graduiert | 02.01. 10:41 | Gewinn&#32;&#43;100&#37;&#32;&#43;&#32;Liquiditaet&#32;weg | +0,20 $ |
+| [<code>TACR</code>](https://dexscreener.com/solana/pwAusdJGdnSbsVaZsnJdgxvRec86D7AJ68YoHPjpump) | Zufall zu Frisch graduiert | 02.01. 10:24 | Stop | −25,06 $ |
+| [<code>ACN</code>](https://dexscreener.com/solana/AS24AUzStMTyKCf5vVpVYAMefQL7bxvLpSB4gTQBpump) | Frisch graduiert | 02.01. 09:20 | Stop | −10,03 $ |
+| [<code>CHUNKYBOY</code>](https://dexscreener.com/solana/DkmPSdAMACtJK4qY5oupgpsZqhgoPHjvUPD2bPbYpump) | Frisch graduiert | 02.01. 08:38 | Stop | −10,59 $ |
+| [<code>GOLD</code>](https://dexscreener.com/solana/LRxbtkvPfpctgR6MS52MAwtobrCCY9KiJgKMmpPpump) | Volumen-Welle | 02.01. 08:07 | Stop | −6,64 $ |
+| [<code>TENEO</code>](https://dexscreener.com/solana/8ZgGtJ9B6Kz4xRKMTNYTyK2H7VLVAXALHjr4kH2Gpump) | Zufall zu Frisch graduiert | 02.01. 06:43 | Zeit | +4,20 $ |
+| [<code>Cupsey</code>](https://dexscreener.com/solana/6NwarBvDkXhByqVp2Qkq5i9XbtA2B3Bwe8SWGu9vpump) | Volumen-Welle | 02.01. 06:13 | Stop | −2,92 $ |
 | [<code>KLED</code>](https://dexscreener.com/solana/1zJX5gRnjLgmTpq5sVwkq69mNDQkCemqoasyjaPW6jm) | Volumen-Welle | 02.01. 06:08 | Zeit | −0,73 $ |
 | [<code>TripleT</code>](https://dexscreener.com/solana/J8PSdNP3QewKq2Z1JJJFDMaqF7KcaiJhR7gbr5KZpump) | Zufall zu Volumen-Welle | 02.01. 06:06 | Stop | −2,93 $ |
 | [<code>STONK</code>](https://dexscreener.com/solana/6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx) | Zufall zu Frisch graduiert | 02.01. 03:20 | Zeit | −2,30 $ |
@@ -72,49 +79,45 @@ Die großen Memecoins folgen eigenen Regeln, die den Rückblick (Juli 2025 bis D
 | [<code>Paperclip</code>](https://dexscreener.com/solana/ArXgbXVka33r8a3Xfis5wV2uvPfxMBaweeghvHgXpump) | Vor dem Bonding | 01.01. 22:53 | Stop | −11,05 $ |
 | [<code>SII</code>](https://dexscreener.com/solana/BoXy6RYTMj7zhStCMFDECJqpV3oqbH3wzACCo7Uzpump) | Frisch graduiert | 01.01. 22:51 | Stop | −24,82 $ |
 | [<code>CATV</code>](https://dexscreener.com/solana/AtJGQ9kaer9FJrMksp3s62msMTANhm6CPwseMcmRZT17) | Zufall zu Vor dem Bonding | 01.01. 22:50 | Zeit&#32;&#40;Kurve&#32;leer&#41; | −0,68 $ |
-| [<code>MAKERS</code>](https://dexscreener.com/solana/EGv87npL6i1LuvHGmdpEkooyXEACrKyTH3vCUgPG3czu) | Zufall zu Vor dem Bonding | 01.01. 22:46 | Zeit&#32;&#40;Kurve&#32;leer&#41; | −0,23 $ |
-| [<code>SUNBRO</code>](https://dexscreener.com/solana/6Mhg8A87EaGyFoo5iygiStSPHV4iWWYYqdysPW2m35Ve) | Zufall zu Vor dem Bonding | 01.01. 22:45 | Zeit&#32;&#40;Kurve&#32;leer&#41; | +0,28 $ |
-| [<code>SFL</code>](https://dexscreener.com/solana/AYADsXLUR92CVvRmUw6pEsQcvWCdLUbL3n9WvouFBs4L) | Vor dem Bonding | 01.01. 22:39 | Stop | −14,70 $ |
-| [<code>ODDZ</code>](https://dexscreener.com/solana/13g63FrWLLhsQCH6emguBEvVqELbCp7RcwFASQYjpump) | Vor dem Bonding | 01.01. 22:39 | Stop | −16,93 $ |
-| [<code>snowball</code>](https://dexscreener.com/solana/GTLrEA155mbAnhgHhs6pd1YEZuubn7yKG2rec5Rapump) | Vor dem Bonding | 01.01. 22:38 | Bonding&#32;geschafft | +4,35 $ |
-| [<code>LP</code>](https://dexscreener.com/solana/CVUkpv5MBQgopPutZGcujM9TbjV17Ae5teU2x4Aypump) | Frisch graduiert | 01.01. 22:29 | Liquiditaet&#32;weg | −24,89 $ |
-| [<code>GRIFFAIN</code>](https://dexscreener.com/solana/KENJSUYLASHUMfHyy5o4Hp2FdNqZg1AsUPhfH2kYvEP) | Zufall zu Volumen-Welle | 01.01. 22:27 | Zeit | −0,27 $ |
 
-## Offen (31)
+## Offen (34)
 
 | Coin | Strategie | Gekauft | Kurs |
 |---|---|---|--:|
-| [<code>CLAUDIA</code>](https://dexscreener.com/solana/2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM) | Zufall zu Volumen-Welle | 02.01. 02:08 | +10,3 % |
-| [<code>GOLD</code>](https://dexscreener.com/solana/LRxbtkvPfpctgR6MS52MAwtobrCCY9KiJgKMmpPpump) | Volumen-Welle | 02.01. 02:08 | −1,1 % |
-| [<code>swarms</code>](https://dexscreener.com/solana/74SBV4zDXxTRgv1pEMoECskKBkZHc2yGPnc7GYVepump) | Volumen-Welle | 02.01. 01:24 | −0,5 % |
-| [<code>Fartcoin</code>](https://dexscreener.com/solana/9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump) | Volumen-Welle | 02.01. 01:18 | −4,5 % |
-| [<code>ACT</code>](https://dexscreener.com/solana/GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump) | Volumen-Welle | 02.01. 01:15 | −0,8 % |
-| [<code>XPAY</code>](https://dexscreener.com/solana/AWPnehJqaR83m4Gy3JDQyBL2ijMmLusZr17uEm5dpump) | Frisch graduiert | 02.01. 01:06 | +62,7 % |
-| [<code>META</code>](https://dexscreener.com/solana/METAwkXcqyXKy1AtsSgJ8JiUHwGCafnZL38n3vYmeta) | Volumen-Welle | 02.01. 00:47 | +2,0 % |
-| [<code>TENEO</code>](https://dexscreener.com/solana/8ZgGtJ9B6Kz4xRKMTNYTyK2H7VLVAXALHjr4kH2Gpump) | Zufall zu Frisch graduiert | 02.01. 00:43 | +14,9 % |
-| [<code>mihao</code>](https://dexscreener.com/solana/4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump) | Zufall zu Volumen-Welle | 02.01. 00:35 | −0,8 % |
-| [<code>Cupsey</code>](https://dexscreener.com/solana/6NwarBvDkXhByqVp2Qkq5i9XbtA2B3Bwe8SWGu9vpump) | Volumen-Welle | 02.01. 00:35 | −10,2 % |
-| [<code>ETCHY</code>](https://dexscreener.com/solana/GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH) | Zufall zu Volumen-Welle | 02.01. 00:16 | −5,7 % |
-| [<code>ANSEM</code>](https://dexscreener.com/solana/9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump) | Volumen-Welle | 02.01. 00:16 | −1,6 % |
-| [<code>FOLIO</code>](https://dexscreener.com/solana/8tSTa8psunoU8VKRxh37kLcDWNTJFCQ1fohPqZRPpump) | Zufall zu Frisch graduiert | 01.01. 23:56 | +75,2 % |
-| [<code>CATE</code>](https://dexscreener.com/solana/Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump) | Zufall zu Volumen-Welle | 01.01. 22:54 | −2,5 % |
-| [<code>mihao</code>](https://dexscreener.com/solana/4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump) | Volumen-Welle | 01.01. 22:54 | −3,6 % |
-| [<code>pippin</code>](https://dexscreener.com/solana/Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump) | Zufall zu Volumen-Welle | 01.01. 22:44 | −3,8 % |
-| [<code>jobcoin</code>](https://dexscreener.com/solana/AyrQpt5xsVYiN4BqgZdd2tZJAWswT9yLUZmP1jKqpump) | Volumen-Welle | 01.01. 22:44 | −3,0 % |
-| [<code>arc</code>](https://dexscreener.com/solana/61V8vBaqAGMpgDQi4JcAwo1dmBGHsyhzodcPqnEVpump) | Volumen-Welle | 01.01. 22:12 | −4,8 % |
-| [<code>ACT</code>](https://dexscreener.com/solana/GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump) | Zufall zu Volumen-Welle | 01.01. 22:07 | −5,3 % |
-| [<code>META</code>](https://dexscreener.com/solana/METAwkXcqyXKy1AtsSgJ8JiUHwGCafnZL38n3vYmeta) | Zufall zu Volumen-Welle | 01.01. 21:52 | +1,3 % |
-| [<code>VINE</code>](https://dexscreener.com/solana/6AJcP7wuLwmRYLBNbi825wgguaPsWzPBEHcHndpRpump) | Volumen-Welle | 01.01. 21:52 | +3,8 % |
-| [<code>CBUCKS</code>](https://dexscreener.com/solana/DtcicPCKTKeAh7TDEzTym3hXeoHAoMiBdYJhMYxZpump) | Zufall zu Volumen-Welle | 01.01. 18:40 | +0,1 % |
-| [<code>neet</code>](https://dexscreener.com/solana/Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump) | Zufall zu Volumen-Welle | 01.01. 18:31 | −3,7 % |
-| [<code>AVICI</code>](https://dexscreener.com/solana/BANKJmvhT8tiJRsBSS1n2HryMBPvT5Ze4HU95DUAmeta) | Volumen-Welle | 01.01. 18:31 | −1,4 % |
-| [<code>CATE</code>](https://dexscreener.com/solana/Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump) | Volumen-Welle | 01.01. 18:20 | −5,5 % |
+| [<code>TACR</code>](https://dexscreener.com/solana/TpkzbEB7Gxm6njeDGhkWEqem4SFKjGoTCUEn7xBpump) | Zufall zu Frisch graduiert | 02.01. 10:58 | −0,5 % |
+| [<code>FOLIO</code>](https://dexscreener.com/solana/DtKamNVH9oZtWRFz75CAordGJRbcMHWYm1Q6dqyypump) | Frisch graduiert | 02.01. 10:58 | +7,1 % |
+| [<code>TACR</code>](https://dexscreener.com/solana/xYUS9QNJeQ5LuFxXfmuoZLNF53fwHQtFDjp6KBDpump) | Zufall zu Frisch graduiert | 02.01. 08:26 | +189,9 % |
+| [<code>MET</code>](https://dexscreener.com/solana/METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL) | Volumen-Welle | 02.01. 08:25 | −0,0 % |
+| [<code>jellyjelly</code>](https://dexscreener.com/solana/FeR8VBqNRSUD5NtXAj2n3j1dAHkZHfyDktKuLXD4pump) | Volumen-Welle | 02.01. 06:30 | +4,1 % |
+| [<code>GOAT</code>](https://dexscreener.com/solana/CzLSujWBLFsSjncfkh59rUFqvafWcY5tzedWJSuypump) | Zufall zu Volumen-Welle | 02.01. 06:17 | −1,2 % |
+| [<code>BLACKCOIN</code>](https://dexscreener.com/solana/Gqdw9DgDQuPekAwcvLvK7wgLGohGQntP45nVeAsZpump) | Volumen-Welle | 02.01. 06:17 | +1,3 % |
+| [<code>CLAUDIA</code>](https://dexscreener.com/solana/2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM) | Zufall zu Volumen-Welle | 02.01. 02:08 | +1,2 % |
+| [<code>swarms</code>](https://dexscreener.com/solana/74SBV4zDXxTRgv1pEMoECskKBkZHc2yGPnc7GYVepump) | Volumen-Welle | 02.01. 01:24 | −3,5 % |
+| [<code>Fartcoin</code>](https://dexscreener.com/solana/9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump) | Volumen-Welle | 02.01. 01:18 | −6,3 % |
+| [<code>ACT</code>](https://dexscreener.com/solana/GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump) | Volumen-Welle | 02.01. 01:15 | −2,7 % |
+| [<code>XPAY</code>](https://dexscreener.com/solana/AWPnehJqaR83m4Gy3JDQyBL2ijMmLusZr17uEm5dpump) | Frisch graduiert | 02.01. 01:06 | +165,6 % |
+| [<code>META</code>](https://dexscreener.com/solana/METAwkXcqyXKy1AtsSgJ8JiUHwGCafnZL38n3vYmeta) | Volumen-Welle | 02.01. 00:47 | −6,6 % |
+| [<code>mihao</code>](https://dexscreener.com/solana/4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump) | Zufall zu Volumen-Welle | 02.01. 00:35 | +0,9 % |
+| [<code>ETCHY</code>](https://dexscreener.com/solana/GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH) | Zufall zu Volumen-Welle | 02.01. 00:16 | −7,2 % |
+| [<code>ANSEM</code>](https://dexscreener.com/solana/9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump) | Volumen-Welle | 02.01. 00:16 | +0,1 % |
+| [<code>CATE</code>](https://dexscreener.com/solana/Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump) | Zufall zu Volumen-Welle | 01.01. 22:54 | −4,0 % |
+| [<code>mihao</code>](https://dexscreener.com/solana/4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump) | Volumen-Welle | 01.01. 22:54 | −1,9 % |
+| [<code>pippin</code>](https://dexscreener.com/solana/Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump) | Zufall zu Volumen-Welle | 01.01. 22:44 | −5,9 % |
+| [<code>jobcoin</code>](https://dexscreener.com/solana/AyrQpt5xsVYiN4BqgZdd2tZJAWswT9yLUZmP1jKqpump) | Volumen-Welle | 01.01. 22:44 | −1,6 % |
+| [<code>arc</code>](https://dexscreener.com/solana/61V8vBaqAGMpgDQi4JcAwo1dmBGHsyhzodcPqnEVpump) | Volumen-Welle | 01.01. 22:12 | −6,0 % |
+| [<code>ACT</code>](https://dexscreener.com/solana/GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump) | Zufall zu Volumen-Welle | 01.01. 22:07 | −7,1 % |
+| [<code>META</code>](https://dexscreener.com/solana/METAwkXcqyXKy1AtsSgJ8JiUHwGCafnZL38n3vYmeta) | Zufall zu Volumen-Welle | 01.01. 21:52 | −7,3 % |
+| [<code>VINE</code>](https://dexscreener.com/solana/6AJcP7wuLwmRYLBNbi825wgguaPsWzPBEHcHndpRpump) | Volumen-Welle | 01.01. 21:52 | +4,2 % |
+| [<code>CBUCKS</code>](https://dexscreener.com/solana/DtcicPCKTKeAh7TDEzTym3hXeoHAoMiBdYJhMYxZpump) | Zufall zu Volumen-Welle | 01.01. 18:40 | −5,9 % |
+| [<code>neet</code>](https://dexscreener.com/solana/Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump) | Zufall zu Volumen-Welle | 01.01. 18:31 | −3,5 % |
+| [<code>AVICI</code>](https://dexscreener.com/solana/BANKJmvhT8tiJRsBSS1n2HryMBPvT5Ze4HU95DUAmeta) | Volumen-Welle | 01.01. 18:31 | −0,4 % |
+| [<code>CATE</code>](https://dexscreener.com/solana/Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump) | Volumen-Welle | 01.01. 18:20 | −7,0 % |
 | [<code>MOODENG</code>](https://dexscreener.com/solana/ED5nyyWEzpPPiWimP8vYm7sD7TD3LAt3Q3gRTWHzPJBY) | Zufall zu Volumen-Welle | 01.01. 17:33 | −6,3 % |
-| [<code>CHILLGUY</code>](https://dexscreener.com/solana/Df6yfrKC8kZE3KNkrHERKzAetSxbrWeniQfyJY4Jpump) | Zufall zu Volumen-Welle | 01.01. 17:28 | −0,5 % |
-| [<code>Pnut</code>](https://dexscreener.com/solana/2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump) | Zufall zu Volumen-Welle | 01.01. 16:59 | −4,9 % |
-| [<code>MET</code>](https://dexscreener.com/solana/METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL) | Zufall zu Volumen-Welle | 01.01. 16:40 | −7,6 % |
-| [<code>FORK</code>](https://dexscreener.com/solana/EiQFPuw5zgXQpLk5XSqvMtKTWjf5xiLRZdHftseDpump) | Volumen-Welle | 01.01. 16:40 | +60,5 % |
-| [<code>Cupsey</code>](https://dexscreener.com/solana/6NwarBvDkXhByqVp2Qkq5i9XbtA2B3Bwe8SWGu9vpump) | Zufall zu Volumen-Welle | 01.01. 13:41 | −4,3 % |
+| [<code>CHILLGUY</code>](https://dexscreener.com/solana/Df6yfrKC8kZE3KNkrHERKzAetSxbrWeniQfyJY4Jpump) | Zufall zu Volumen-Welle | 01.01. 17:28 | +1,8 % |
+| [<code>Pnut</code>](https://dexscreener.com/solana/2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump) | Zufall zu Volumen-Welle | 01.01. 16:59 | −6,7 % |
+| [<code>MET</code>](https://dexscreener.com/solana/METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL) | Zufall zu Volumen-Welle | 01.01. 16:40 | −6,4 % |
+| [<code>FORK</code>](https://dexscreener.com/solana/EiQFPuw5zgXQpLk5XSqvMtKTWjf5xiLRZdHftseDpump) | Volumen-Welle | 01.01. 16:40 | +64,5 % |
+| [<code>Cupsey</code>](https://dexscreener.com/solana/6NwarBvDkXhByqVp2Qkq5i9XbtA2B3Bwe8SWGu9vpump) | Zufall zu Volumen-Welle | 01.01. 13:41 | −6,4 % |
 
 ---
-Netzfehler: 23. Programmfehler: 0. Pausen bei Neustarts: 15 Minuten. Offene Coins sind mit 2 % Abschlag für den Verkauf bewertet. Dieses Programm kann keine echten Orders senden.
+Netzfehler: 23. Programmfehler: 1. Pausen bei Neustarts: 16 Minuten. Offene Coins sind mit 2 % Abschlag für den Verkauf bewertet. Dieses Programm kann keine echten Orders senden.
